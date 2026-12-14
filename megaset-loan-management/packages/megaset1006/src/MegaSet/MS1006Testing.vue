@@ -2,7 +2,7 @@
   <MegaSet1006
     :configObj="configurationObject"
     @onSubmit="onSubmit"
-    @ExportVoucherTableView-onCurrentRow="ExportVoucherTableViewOnCurrentRow"
+    @TransactionTableView-onCurrentRow="TransactionTableViewOnCurrentRow"
     @ExitButton-onClick="ExitButtonOnClick"
     @NextButton-onClick="NextButtonOnClick"
     @ViewButton-onClick="ViewButtonOnClick"
@@ -21,8 +21,8 @@ export default {
     onSubmit(val) {
       console.log(val);
     },
-    ExportVoucherTableViewOnCurrentRow(val) {
-      console.log('ExportVoucherTableViewOnCurrentRow', val);
+    TransactionTableViewOnCurrentRow(val) {
+      console.log('TransactionTableViewOnCurrentRow', val);
     },
     ExitButtonOnClick() {
       console.log('ExitButtonOnClick');
@@ -44,10 +44,10 @@ export default {
     return reactive({
       configurationObject: {
         componentProps: {
-          ExportVoucherTableView: {
+          TransactionTableView: {
             tableWidth: 250,
             tableHeight: '350px',
-            ExportVoucherTableViewTableData: [
+            tableData: [
               {
                 transaction_no: '1',
                 ac_title: 'ABC Company',

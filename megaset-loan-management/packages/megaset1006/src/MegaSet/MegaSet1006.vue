@@ -8,23 +8,23 @@
         <GenericSortableTableView
           @GenericSortableTableView-onCurrentRow="
             (val) => {
-              $emit('ExportVoucherTableView-onCurrentRow', val);
+              $emit('TransactionTableView-onCurrentRow', val);
             }
           "
           @GenericSortableTableView-onDoubleClickRow="
             (val) => {
-              $emit('ExportVoucherTableView-onDoubleClickRow', val);
+              $emit('TransactionTableView-onDoubleClickRow', val);
             }
           "
           @GenericSortableTableView-onClickRow="
             (val) => {
-              $emit('ExportVoucherTableView-onClickRow', val);
+              $emit('TransactionTableView-onClickRow', val);
             }
           "
-          name="ExportVoucherTableView"
-          ref="RefExportVoucherTableView"
-          v-if="configObject.ExportVoucherTableView != undefined ? configObject.ExportVoucherTableView.isVisible : false"
-          v-bind="{ ...ExportVoucherTableView, ...configObject.ExportVoucherTableView }"
+          name="TransactionTableView"
+          ref="RefTransactionTableView"
+          v-if="configObject.TransactionTableView != undefined ? configObject.TransactionTableView.isVisible : false"
+          v-bind="{ ...TransactionTableView, ...configObject.TransactionTableView }"
         />
       </el-col>
     </el-row>
@@ -133,7 +133,7 @@ export default {
     return {
       onSubmit,
       configObject,
-      ExportVoucherTableView: {
+      TransactionTableView: {
         spanLabels: 0,
         spanInputs: 20
       },
