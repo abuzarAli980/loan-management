@@ -21,14 +21,21 @@ export default {
             dropDownLabel: 'Branch',
             isVisible: true
           },
-          CurrentDateBox: {
-            label: 'Current Date',
-            isVisible: true
-          },
-          NextDateBox: {
-            label: 'Next Date',
-            isVisible: true
-          },
+
+          CurrentDatePicker: {
+              CurrentDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Current Date',
+              mandatory: true,
+              isDisabled: false
+            },
+          NextDatePicker: {
+              NextDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Next Date',
+              mandatory: true,
+              isDisabled: false
+            },
           OkButton: {
             isVisible: true,
             label: 'Ok'

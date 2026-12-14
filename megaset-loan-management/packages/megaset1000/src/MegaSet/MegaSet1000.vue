@@ -33,41 +33,37 @@
                 "
               />
 
-              <DateDdMmYyyy
-                name="CurrentDateBox"
-                ref="RefCurrentDateBox"
-                :values="configObject.CurrentDateBox.CurrentDateBoxValue"
-                v-bind="{ ...CurrentDateBox, ...configObject.CurrentDateBox }"
-                v-if="configObject.CurrentDateBox != undefined ? configObject.CurrentDateBox.isVisible : false"
-                @DateDdMmYyyy-onChange="
-                  (val) => {
-                    $emit('CurrentDateBox-onChange', val);
-                  }
-                "
-                @DateDdMmYyyy-onBlur="
-                  (val) => {
-                    $emit('CurrentDateBox-onBlur', val);
-                  }
-                "
-              />
+              <GenericDatePicker
+            @GenericDatePicker-onBlur="
+              (val) => {
+                $emit('CurrentDatePicker-onBlur', val);
+              }
+            "
+            name="CurrentDatePicker"
+            ref="RefCurrentDatePicker"
+            v-bind="{
+              ...CurrentDatePicker,
+              ...configObject.CurrentDatePicker
+            }"
+            :values="configObject.CurrentDatePicker.CurrentDatePickerValue"
+            v-if="configObject.CurrentDatePicker != undefined ? configObject.CurrentDatePicker.isVisible : false"
+          />
 
-              <DateDdMmYyyy
-                name="NextDateBox"
-                ref="RefNextDateBox"
-                :values="configObject.NextDateBox.NextDateBoxValue"
-                v-bind="{ ...NextDateBox, ...configObject.NextDateBox }"
-                v-if="configObject.NextDateBox != undefined ? configObject.NextDateBox.isVisible : false"
-                @DateDdMmYyyy-onChange="
-                  (val) => {
-                    $emit('NextDateBox-onChange', val);
-                  }
-                "
-                @DateDdMmYyyy-onBlur="
-                  (val) => {
-                    $emit('NextDateBox-onBlur', val);
-                  }
-                "
-              />
+              <GenericDatePicker
+            @GenericDatePicker-onBlur="
+              (val) => {
+                $emit('NextDatePicker-onBlur', val);
+              }
+            "
+            name="NextDatePicker"
+            ref="RefNextDatePicker"
+            v-bind="{
+              ...NextDatePicker,
+              ...configObject.NextDatePicker
+            }"
+            :values="configObject.NextDatePicker.NextDatePickerValue"
+            v-if="configObject.NextDatePicker != undefined ? configObject.NextDatePicker.isVisible : false"
+          />
 
               <AccountNumberWithoutBranchCodeNumericDashes16
                 name="AccountNoTextBox"
@@ -242,11 +238,11 @@ import { Form, useForm } from 'vee-validate';
 import { reactive } from 'vue';
 import {
   GenericDropDown,
-  DateDdMmYyyy,
   GenericButton,
   AccountNumberWithoutBranchCodeNumericDashes16,
   AccountTitleString45,
   GenericTextBox,
+  GenericDatePicker,
   YearNumeric4
 } from '@teresol-v2/ui-components';
 export default {
@@ -255,11 +251,11 @@ export default {
   components: {
     Form,
     GenericDropDown,
-    DateDdMmYyyy,
     GenericButton,
     AccountNumberWithoutBranchCodeNumericDashes16,
     AccountTitleString45,
     GenericTextBox,
+    GenericDatePicker,
     YearNumeric4
   },
   props: {
@@ -279,11 +275,11 @@ export default {
         spanInputs: 18,
         spanLabels: 6
       },
-      CurrentDateBox: {
+      CurrentDatePicker: {
         spanInputs: 18,
         spanLabels: 6
       },
-      NextDateBox: {
+      NextDatePicker: {
         spanInputs: 18,
         spanLabels: 6
       },

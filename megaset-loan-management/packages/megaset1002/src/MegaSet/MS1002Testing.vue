@@ -4,7 +4,7 @@
     @SetDateButton-onClick="onEvent('SetDateButton-onClick')"
     @CreditManagementButton-onClick="onEvent('CreditManagementButton-onClick')"
     @ReportsButton-onClick="onEvent('ReportsButton-onClick')"
-    @SignoffButton-onClick="onEvent('SignoffButton-onClick')"
+    @SignoffButton-onClick="onEvent('SignoffButton-onClick')" 
   />
 </template>
 

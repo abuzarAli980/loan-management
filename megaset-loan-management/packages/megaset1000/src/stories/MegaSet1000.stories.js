@@ -19,14 +19,20 @@ const configurationObject = {
       dropDownLabel: 'Branch',
       isVisible: true
     },
-    CurrentDateBox: {
-      isVisible: true,
-      label: 'Current Date'
-    },
-    NextDateBox: {
-      isVisible: true,
-      label: 'Next Date'
-    },
+    CurrentDatePicker: {
+              CurrentDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Current Date',
+              mandatory: true,
+              isDisabled: false
+            },
+    NextDatePicker: {
+              NextDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Next Date',
+              mandatory: true,
+              isDisabled: false
+            },
 
     OkButton: {
       isVisible: true,
@@ -72,14 +78,20 @@ const configurationObject1 = {
       dropDownLabel: 'Branch',
       isVisible: true
     },
-    CurrentDateBox: {
-      isVisible: true,
-      label: 'Current Date'
-    },
-    NextDateBox: {
-      isVisible: true,
-      label: 'Next Date'
-    },
+    CurrentDatePicker: {
+              CurrentDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Current Date',
+              mandatory: true,
+              isDisabled: false
+            },
+    NextDatePicker: {
+              NextDatePickerValue: '',
+              isVisible: true,
+              datePickerLabel: 'Next Date',
+              mandatory: true,
+              isDisabled: false
+            },
     OkButton: {
       isVisible: true,
       label: 'Ok'
