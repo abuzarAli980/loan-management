@@ -14,7 +14,41 @@ export default {
 };
 
 const configurationObject = {
-  
+  componentProps: {
+    TransactionTableView: {
+      tableWidth: 100,
+      tableHeight: "220px",
+      tableData: [
+        {
+          id: 1,
+          transaction_no: "1",
+          ac_title: "ABC Company",
+          ac_no: "10010081123456011",
+          currency: "PKR"
+        },
+        {
+          id: 2,
+          transaction_no: "2",
+          ac_title: "XYZ Traders",
+          ac_no: "10010081123456012",
+          currency: "PKR"
+        }
+      ],
+      tableColumns: [
+        { prop: "transaction_no", label: "Transaction No.", align: "center", columnsWidth: "10" },
+        { prop: "ac_title", label: "A/C Title", align: "center", columnsWidth: "10" },
+        { prop: "ac_no", label: "A/C No.", align: "center", columnsWidth: "10" },
+        { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" }
+      ],
+      isVisible: true
+    },
+    NextButton: { isVisible: true, isDisabled: false, nativeType: "button", label: "Next" },
+    ViewButton: { isVisible: true, isDisabled: false, nativeType: "button", label: "View" },
+    AuthorizeButton: { isVisible: true, isDisabled: false, nativeType: "button", label: "Authorize" },
+    RejectButton: { isVisible: true, isDisabled: false, nativeType: "button", label: "Reject" },
+    ExitButton: { isVisible: true, isDisabled: false, nativeType: "button", label: "Exit" },
+    section1: { isVisible: true }
+  }
 };
 
 const Template = (args) => ({
