@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import MegaSet from '../MegaSet/MS0Testing.vue'
+import MegaSet from '../MegaSet/MS1001Testing.vue'
 
 const routes = [
   {

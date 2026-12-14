@@ -1,10 +1,10 @@
 {
-  "name": "@teresol-v2/mega-set0",
+  "name": "@teresol-v2/mega-set1000",
   "version": "1.0.0",
   "description": "",
-  "main": "./lib/mega-set0.umd.js",
-  "module": "./lib/mega-set0.esm.js",
-  "unpkg": "./lib/mega-set0.min.js",
+  "main": "./lib/mega-set1000.umd.js",
+  "module": "./lib/mega-set1000.esm.js",
+  "unpkg": "./lib/mega-set1000.min.js",
   "typings": "./lib/index.d.ts",
   "files": [
     "lib"
