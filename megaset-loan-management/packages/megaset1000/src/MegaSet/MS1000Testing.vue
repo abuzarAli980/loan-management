@@ -44,7 +44,7 @@ export default {
           AcTitleTextBox: {
             isVisible: true,
             label: 'A/C Title'
-          }
+          },
 
           LoanNumberTextBox: {
             LoanNumberTextBoxValue: '',
