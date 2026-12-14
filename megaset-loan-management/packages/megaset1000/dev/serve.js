@@ -2,12 +2,12 @@ import { createApp } from 'vue';
 import Dev from './serve.vue';
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
-import MegaSet0 from '../src/install';
+import MegaSet1000 from '../src/install';
 import "../../../assets/style.css"
 // To register individual components where they are used (serve.vue) instead of using the
 // library as a whole, comment/remove this import and it's corresponding "app.use" call
 import Maska from 'maska'
-import Megaset0 from '../src/install';
+import Megaset1000 from '../src/install';
 import { VueMaskDirective } from 'v-mask';
 import router from '../src/router'
 const vMaskV2 = VueMaskDirective;
@@ -20,6 +20,6 @@ const app = createApp(Dev).use(router);
 app.config.devtools = true
 app.use(ElementPlus);
 app.use(Maska)
-app.use(Megaset0);
+app.use(Megaset1000);
 app.directive('mask', vMaskV3)
 app.mount('#app');

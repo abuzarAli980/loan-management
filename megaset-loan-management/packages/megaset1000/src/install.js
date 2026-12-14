@@ -1,10 +1,10 @@
-import MegaSet0 from './MegaSet/MegaSet0.vue'
+import MegaSet1000 from './MegaSet/MegaSet1000.vue'
 
 function install(Vue) {
 	if (install.installed) return;
 	install.installed = true;
 
-	Vue.component("MegaSet0",MegaSet0);
+	Vue.component("MegaSet1000",MegaSet1000);
 }
 
 const plugin = {
@@ -21,6 +21,6 @@ if (GlobalVue) {
 	GlobalVue.use(plugin);
 }
 
-MegaSet0.install = install;
+MegaSet1000.install = install;
 
-export default MegaSet0;
+export default MegaSet1000;
