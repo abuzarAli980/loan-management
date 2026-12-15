@@ -1,4 +1,11 @@
 <template>
+  <div class="app-shell">
+    <section class="app-main">
+      <header class="title-bar">
+        <span>{{ configObj.screenTitle || 'Loan Information' }}</span>
+        <span>{{ configObj.versionText || '' }}</span>
+      </header>
+      <main class="work-area">
   <Form as="el-form" @submit="onSubmit">
     <el-row>
       <el-col :lg="16" :md="16">
@@ -232,6 +239,14 @@
       </el-col>
     </el-row>
   </Form>
+      </main>
+      <footer class="status-bar">
+        <span class="status-date">{{ configObj.statusDate || '' }}</span>
+        <span class="status-user">{{ configObj.statusUser || '' }}</span>
+        <span class="status-hint">{{ configObj.statusHint || 'Press SPACE BAR to proceed ...' }}</span>
+      </footer>
+    </section>
+  </div>
 </template>
 <script>
 import { Form, useForm } from 'vee-validate';
@@ -311,3 +326,47 @@ export default {
   }
 };
 </script>
+<style scoped>
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  background: #a0c8a8;
+  color: black;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.app-main {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.title-bar,
+.status-bar {
+  display: flex;
+  gap: 24px;
+  padding: 3px 10px;
+  background: #009b83;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.title-bar {
+  justify-content: space-between;
+}
+
+.status-date,
+.status-user {
+  min-width: 30%;
+}
+
+.status-hint {
+  margin-inline-start: auto;
+}
+
+.work-area {
+  box-sizing: border-box;
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding: 12px clamp(16px, 2vw, 28px) 24px;
+}
+</style>

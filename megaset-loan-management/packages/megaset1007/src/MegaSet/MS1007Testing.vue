@@ -31,6 +31,9 @@ export default {
   setup() {
     return reactive({
       configurationObject: {
+        screenTitle: 'Voucher',
+        statusDate: 'Sat - 05/11/2022',
+        statusUser: '1023 - TESTING',
         componentProps: {
           ExportVoucherTableView: {
             tableWidth: 250,
