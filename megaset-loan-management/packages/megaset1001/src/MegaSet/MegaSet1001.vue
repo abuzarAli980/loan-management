@@ -7,39 +7,84 @@
         <img :src="configObj.logoSrc" alt="Bank AL Habib" />
       </div>
 
-      <form class="sign-in__form" @submit.prevent>
+      <form class="sign-in__form" @submit.prevent="handleSignIn">
         <fieldset class="sign-in__fields">
           <legend>Login</legend>
           <div class="sign-in__identity">
             <label>
               <span>{{ componentProps.BranchCodeTextBox.label || 'Branch code' }}</span>
-              <input name="branchCode" inputmode="numeric" maxlength="4" />
+              <input
+                v-model="branchCode"
+                name="branchCode"
+                inputmode="numeric"
+                maxlength="4"
+              />
             </label>
             <label>
               <span>{{ componentProps.LoginIdTextBox.label || 'User ID' }}</span>
-              <input name="loginId" autocomplete="username" autocapitalize="none" spellcheck="false" />
+              <input
+                v-model="loginId"
+                name="loginId"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+              />
             </label>
           </div>
           <label>
             <span>{{ componentProps.PasswordTextBox.label || 'Password' }}</span>
-            <input type="password" name="password" autocomplete="current-password" />
+            <input
+              v-model="password"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+            />
           </label>
         </fieldset>
 
         <div class="sign-in__actions">
           <button class="sign-in__submit" type="submit">Sign In</button>
-          <button class="sign-in__exit" type="reset">Exit</button>
+          <button class="sign-in__exit" type="button" @click="handleExit">Exit</button>
         </div>
+
+        <p v-if="configObj.errorMessage" class="sign-in__error">
+          {{ configObj.errorMessage }}
+        </p>
       </form>
     </div>
   </main>
 </template>
 
 <script>
+import { ref } from 'vue';
+
 export default {
   name: 'MegaSet1001',
   props: {
     configObj: { type: Object, default: () => ({}) },
+  },
+  emits: ['SignInButton-onClick', 'ExitButton-onClick'],
+  setup(props, { emit }) {
+    const branchCode = ref('');
+    const loginId = ref('');
+    const password = ref('');
+
+    const handleSignIn = () => {
+      emit('SignInButton-onClick', {
+        branchCode: branchCode.value,
+        loginId: loginId.value,
+        password: password.value,
+      });
+    };
+
+    const handleExit = () => {
+      branchCode.value = '';
+      loginId.value = '';
+      password.value = '';
+      emit('ExitButton-onClick');
+    };
+
+    return { branchCode, loginId, password, handleSignIn, handleExit };
   },
   computed: {
     componentProps() {
@@ -178,6 +223,13 @@ export default {
 
 .sign-in__exit:hover {
   background: #00bc94;
+}
+
+.sign-in__error {
+  margin: 12px 0 0;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .sign-in__form :is(input, button):focus-visible {

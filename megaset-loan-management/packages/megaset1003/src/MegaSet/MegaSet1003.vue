@@ -77,7 +77,8 @@
 import { reactive, ref, onMounted, onBeforeUnmount } from 'vue';
 import { GenericButton } from '@teresol-v2/ui-components';
 
-const DEFAULT_OPTIONS = ['Book', 'Modify', 'Cancel', 'Inquiry'];
+const DEFAULT_LOAN_OPTIONS = ['Book', 'Modify', 'Cancel', 'Inquire'];
+const DEFAULT_AUTH_OPTIONS = ['Book', 'Modify', 'Cancel'];
 
 export default {
   name: 'MegaSet1003',
@@ -109,16 +110,13 @@ export default {
       BackButton: { isVisible: true, isDisabled: false, label: 'Back', ...cp.BackButton }
     });
 
-    const options = props.configObj.menuOptions || DEFAULT_OPTIONS;
-    const loanOptions = options.filter((option) => option.toLowerCase() !== 'recovery');
-    const authorizationOptions = options.filter(
-      (option) => !['limit', 'limits', 'recovery', 'inquiry'].includes(option.toLowerCase())
-    );
+    const loanOptions = props.configObj.loanOptions || DEFAULT_LOAN_OPTIONS;
+    const authOptions = props.configObj.authOptions || DEFAULT_AUTH_OPTIONS;
 
     const menus = [
       { key: 'LimitsButton', name: 'Limits', options: ['Assign / Maintain'] },
       { key: 'LoansButton', name: 'Loans', options: loanOptions },
-      { key: 'AuthorizationButton', name: 'Authorization', options: authorizationOptions }
+      { key: 'AuthorizationButton', name: 'Authorization', options: authOptions }
     ];
 
     const activeMenu = ref(null);
@@ -386,5 +384,3 @@ export default {
   }
 }
 </style>
-
-
