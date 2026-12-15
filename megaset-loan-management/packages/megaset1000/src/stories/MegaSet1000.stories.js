@@ -13,7 +13,14 @@ export default {
   component: MegaSet1000
 };
 
+const screenStatus = {
+  screenTitle: 'Loan Information',
+  statusDate: 'Sat - 05/11/2022',
+  statusUser: '1023 - TESTING'
+};
+
 const configurationObject = {
+  ...screenStatus,
   componentProps: {
     BranchDropDown: {
       dropDownLabel: 'Branch',
@@ -73,6 +80,7 @@ const configurationObject = {
 };
 
 const configurationObject1 = {
+  ...screenStatus,
   componentProps: {
     BranchDropDown: {
       dropDownLabel: 'Branch',
@@ -104,6 +112,7 @@ const configurationObject1 = {
 };
 
 const configurationObject2 = {
+  ...screenStatus,
   componentProps: {
     BranchDropDown: {
       dropDownLabel: 'Branch',
@@ -125,6 +134,7 @@ const configurationObject2 = {
 };
 
 const configurationObject3 = {
+  ...screenStatus,
   componentProps: {
     AccountNoTextBox: {
       label: 'Customer A/c No',
@@ -146,6 +156,7 @@ const configurationObject3 = {
 };
 
 const configurationObject4 = {
+  ...screenStatus,
   componentProps: {
     
     LoanNumberTextBox: {

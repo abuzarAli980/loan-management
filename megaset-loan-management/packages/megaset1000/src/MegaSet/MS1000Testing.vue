@@ -16,6 +16,9 @@ export default {
   setup() {
     return reactive({
       configurationObject: {
+        screenTitle: 'Loan Information',
+        statusDate: 'Sat - 05/11/2022',
+        statusUser: '1023 - TESTING',
         componentProps: {
           BranchDropDown: {
             dropDownLabel: 'Branch',

@@ -20,7 +20,7 @@ export default {
       statusDate: 'Thu - 17/09/2020',
       statusUser: '5016 - TESTING',
       statusHint: 'Press SPACE BAR to proceed ...',
-      menuOptions: ['Book', 'Modify', 'Cancel', 'Inquiry', 'Recovery'],
+      menuOptions: ['Book', 'Modify', 'Cancel', 'Inquiry'],
       componentProps: {
         LimitsButton: { isVisible: true, isDisabled: false, label: 'Limits' },
         LoansButton: { isVisible: true, isDisabled: false, label: 'Loans' },

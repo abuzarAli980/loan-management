@@ -14,6 +14,9 @@ export default {
 };
 
 const configurationObject = {
+  screenTitle: "Transaction List",
+  statusDate: "Sat - 05/11/2022",
+  statusUser: "1023 - TESTING",
   componentProps: {
     TransactionTableView: {
       tableWidth: 100,
