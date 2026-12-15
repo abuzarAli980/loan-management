@@ -58,10 +58,6 @@
 </template>
 <script>
 import { APP_MODE } from "./config/appMode";
-
-const isAuthenticated = APP_MODE.useMockAuth
-  ? ref(true)
-  : useKeycloak().isAuthenticated;
 import { CloseBold } from "@element-plus/icons-vue";
 import { reactive, ref } from "@vue/reactivity";
 import axios from "axios";
@@ -70,7 +66,6 @@ import { getToken, useKeycloak } from "@teresol/vue-keycloak";
 import { confirmOptions } from "../src/mixins/alertOption.js";
 import { ElMessageBox } from "element-plus";
 import lockScreenDialog from './components/lockScreenDialog.vue';
-const { isAuthenticated } = useKeycloak();
 function preventKeyStroke(e) {
   e = e || window.event;
   if (
@@ -123,24 +118,12 @@ export default {
     getFooter() {
       return reactive(this.$store.getters.getHeaders);
     },
-    getDay() {
-      var date = this.$store.getters.getHeaders.loginBranchDate;
-      let days = new Date(date).toLocaleString("en-us", { weekday: "long" });
-      console.log("Day:", days);
-      return days;
-    },
-    getfooterDate() {
-      var date = this.$store.getters.getHeaders.loginBranchDate;
-      let day = date.substring(8, 10);
-      let month = date.substring(5, 7);
-      let year = date.substring(0, 4);
-      date = day + "/" + month + "/" + year;
-      return date;
-    },
   },
   setup() {
     /////////////////////////////////////////////////
-    const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
+    const isAuthenticated = APP_MODE.useMockAuth
+      ? ref(true)
+      : useKeycloak().isAuthenticated;
     const store = useStore()
     const handleKeyPress = (evt) => {
       if (evt.key == "F4") {

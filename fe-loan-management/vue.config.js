@@ -12,10 +12,7 @@ module.exports = defineConfig({
         name: "BO_SP_CREX_RT_UC3_RT1_INQ",
         filename: "remote-entry.js",
         library: { type: "var", name: "BO_SP_CREX_RT_UC3_RT1_INQ" },
-        exposes: {
-          "./usecase":
-            "./src/UseCase/BO_SP_CREX_RT_UC3_RT1_INQ/BO_SP_CREX_RT_UC3_RT1_INQ.js",
-        },
+        exposes: {},
 
         shared: require("./shared.json")
       }),

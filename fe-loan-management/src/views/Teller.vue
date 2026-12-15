@@ -70,18 +70,6 @@
         <span class="subHeading">Test Menu Screen</span>
       </el-col>
     </el-row>
-    <el-row>
-      <el-col :lg="2" :md="2"></el-col>
-      <el-col :lg="6" :md="6">
-        <ul class="nav" id="nav-credit-cards">
-          <li tabindex="-1" class="hidepoint">
-            <el-button id="CTFSGCI" class="moduleBtn" @click="useCase1Clicked">
-              Rate1 INQ
-            </el-button>
-          </li>
-        </ul>
-      </el-col>
-    </el-row>
     <br />
 
     <br />
@@ -96,7 +84,6 @@
 <script>
 import { reactive, ref } from "@vue/reactivity";
 import { useStore } from "vuex";
-import BO_SP_CREX_RT_UC3_RT1_INQ_Loader from "../UseCase/BO_SP_CREX_RT_UC3_RT1_INQ/BO_SP_CREX_RT_UC3_RT1_INQ.js";
 import BottomButtons from "../components/bottomBtn.vue";
 
 export default {
@@ -165,13 +152,6 @@ export default {
     },
   },
   methods: {
-    useCase1Clicked() {
-      BO_SP_CREX_RT_UC3_RT1_INQ_Loader(
-        this,
-        process.env.VUE_APP_FSM_URL_BO_SP_CREX_RT_UC3_RT1_INQ
-      );
-    },
-
     useCase2Clicked() {
       console.log("useCase2Clicked");
     },
