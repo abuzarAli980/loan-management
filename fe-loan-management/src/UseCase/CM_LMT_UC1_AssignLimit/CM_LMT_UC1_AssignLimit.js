@@ -1,4 +1,6 @@
 import { ref } from "vue";
+import { ElMessageBox } from "element-plus";
+import { options } from "@/mixins/alertOption";
 import {
   FsmAjax,
   useUseCaseViewManager,
@@ -119,6 +121,12 @@ function hocSetup(props) {
     },
 
     MS1000_OK_BUTTON() {
+      const digitsOnly = String(ms1000.customerNoValue.value || "").replace(/\D/g, "");
+      if (digitsOnly.length < 13) {
+        ElMessageBox.alert("Please enter correct account number", "Message", options);
+        return;
+      }
+
       console.log("Branch Selected:", ms1000.branchValue.value);
       console.log("Customer No Inputted:", ms1000.customerNoValue.value);
       console.log("MegaSet1000 Form Data:", {
