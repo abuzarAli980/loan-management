@@ -5,6 +5,10 @@ import MainMenu from "../views/MainMenu.vue";
 import Teller from "../views/Teller.vue";
 const BO_SP_CREX_RT_UC3_RT1_INQ = () =>
   import("../UseCase/BO_SP_CREX_RT_UC3_RT1_INQ/BO_SP_CREX_RT_UC3_RT1_INQ.js");
+const CM_LMT_UC1_AssignLimit = () =>
+  import("../UseCase/CM_LMT_UC1_AssignLimit/CM_LMT_UC1_AssignLimit.js").then(
+    (m) => m.default.component
+  );
 
 ///EndImports///
 
@@ -19,6 +23,18 @@ const routes = [
   },
   {
     path: "/",
+    alias: "/CM_LMT_UC1_AssignLimit",
+    name: "CM_LMT_UC1_AssignLimit",
+    component: CM_LMT_UC1_AssignLimit,
+    props: { fsmUrl: "LOCAL_USECASE" },
+    meta: {
+      hideNavbar: true,
+      title: "Credit Management",
+      hideSideNavMenu: true,
+    },
+  },
+  {
+    path: "/MainMenu",
     name: "MainMenu",
     component: MainMenu,
     meta: {

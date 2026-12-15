@@ -1,5 +1,5 @@
 <template>
-  <div class="common-layout" v-if="isAuthenticated">
+  <div class="common-layout" v-if="skipKeycloak || isAuthenticated">
     <lockScreenDialog />
     <el-container style="height: 100vh" v-if="!$route.meta.hideNavbar">
       <el-container>
@@ -66,6 +66,7 @@ import { confirmOptions } from "../src/mixins/alertOption.js";
 import { ElMessageBox } from "element-plus";
 import lockScreenDialog from './components/lockScreenDialog.vue';
 const { isAuthenticated } = useKeycloak();
+const skipKeycloak = process.env.VUE_APP_SKIP_KEYCLOAK === "true";
 function preventKeyStroke(e) {
   e = e || window.event;
   if (
@@ -143,7 +144,7 @@ export default {
     ///////////////////Token//////////////////////
     axios.interceptors.request.use(async (config) => {
       generateRandomUUID()
-      let token = await getToken();
+      let token = skipKeycloak ? "" : await getToken();
       console.log("----------------TOKEN-----------------------");
       console.log("isToken:", !!token);
       console.log("--------------------------------------------");
@@ -220,6 +221,7 @@ export default {
   return {
     version,
     isAuthenticated,
+    skipKeycloak,
     handleKeyPress,
   };
 },

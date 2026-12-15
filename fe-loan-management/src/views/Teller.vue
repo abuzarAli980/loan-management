@@ -79,6 +79,11 @@
               Rate1 INQ
             </el-button>
           </li>
+          <li tabindex="-1" class="hidepoint" style="margin-top: 8px">
+            <el-button id="CMLMT01" class="moduleBtn" @click="useCase2Clicked">
+              Credit Management
+            </el-button>
+          </li>
         </ul>
       </el-col>
     </el-row>
@@ -173,7 +178,7 @@ export default {
     },
 
     useCase2Clicked() {
-      console.log("useCase2Clicked");
+      this.$router.push({ name: "CM_LMT_UC1_AssignLimit" });
     },
 
     useCase3Clicked() {

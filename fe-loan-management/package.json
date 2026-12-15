@@ -1,5 +1,5 @@
 {
-  "name": "BO_SP_CREX_RT_UC3_RT1_INQ",
+  "name": "CM_LMT_UC1_AssignLimit",
   "version": "1.0.0",
   "private": true,
   "scripts": {

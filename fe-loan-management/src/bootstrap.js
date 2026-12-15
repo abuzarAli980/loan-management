@@ -31,10 +31,12 @@ const autoLockTimeoutInMS = 300000; // 5 min
 let timeoutId;
 let autoLockTimeout;
 function handleInactive() {
-    useKeycloak().keycloak.logout();
+    if (process.env.VUE_APP_SKIP_KEYCLOAK !== 'true') {
+        useKeycloak().keycloak?.logout();
+    }
 }
 function autoLockScreen() {
-    if (!store.getters.getDisableLockScreen)
+    if (process.env.VUE_APP_SKIP_KEYCLOAK !== 'true' && !store.getters.getDisableLockScreen)
     {
         store.dispatch('lockScreen', true)
     }
@@ -70,18 +72,20 @@ app.use(VueViewer)
 app.use(VueSweetalert2);
 app.use(style)
 app.use(VueAxios, axios)
-app.use(vueKeycloak, {
-    initOptions: {
-        flow: 'standard', // default
-        checkLoginIframe: false, // default
-        onLoad: 'login-required', // default
-        redirectUri: process.env.VUE_APP_REDIRECTURI
-    },
-    config: {
-        url: process.env.VUE_APP_KEYCLOAKURL,
-        realm: 'ahbs-realm',
-        clientId: 'ahbs-fe',
-        "enable-cors": true
-    }
-})
+if (process.env.VUE_APP_SKIP_KEYCLOAK !== 'true') {
+    app.use(vueKeycloak, {
+        initOptions: {
+            flow: 'standard', // default
+            checkLoginIframe: false, // default
+            onLoad: 'login-required', // default
+            redirectUri: process.env.VUE_APP_REDIRECTURI
+        },
+        config: {
+            url: process.env.VUE_APP_KEYCLOAKURL,
+            realm: 'ahbs-realm',
+            clientId: 'ahbs-fe',
+            "enable-cors": true
+        }
+    })
+}
 app.mount('#app')

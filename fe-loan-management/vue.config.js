@@ -9,12 +9,12 @@ module.exports = defineConfig({
     },
     plugins: [
       new webpack.container.ModuleFederationPlugin({
-        name: "BO_SP_CREX_RT_UC3_RT1_INQ",
+        name: "CM_LMT_UC1_AssignLimit",
         filename: "remote-entry.js",
-        library: { type: "var", name: "BO_SP_CREX_RT_UC3_RT1_INQ" },
+        library: { type: "var", name: "CM_LMT_UC1_AssignLimit" },
         exposes: {
           "./usecase":
-            "./src/UseCase/BO_SP_CREX_RT_UC3_RT1_INQ/BO_SP_CREX_RT_UC3_RT1_INQ.js",
+            "./src/UseCase/CM_LMT_UC1_AssignLimit/CM_LMT_UC1_AssignLimit.js",
         },
 
         shared: require("./shared.json")
