@@ -41,6 +41,8 @@ export default {
     return reactive({
       configurationObject: {
         screenTitle: 'Credit Management - Book Loan',
+        statusDate: 'Sat - 05/11/2022',
+        statusUser: '1023 - TESTING',
         componentProps: {
           // Section visibility (section1 is OFF for Book Loan)
           section1: { isVisible: false },

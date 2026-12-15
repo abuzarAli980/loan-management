@@ -82,7 +82,12 @@ function buildLoanConfig(screenTitle, overrides = {}) {
     merged[key] = { ...baseProps[key], ...patch };
   }
 
-  return { screenTitle, componentProps: merged };
+  return {
+    screenTitle,
+    statusDate: 'Sat - 05/11/2022',
+    statusUser: '1023 - TESTING',
+    componentProps: merged
+  };
 }
 
 const Template = (args) => ({
