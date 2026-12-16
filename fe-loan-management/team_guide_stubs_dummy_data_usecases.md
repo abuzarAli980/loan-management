@@ -56,6 +56,8 @@ Used in **Book Loan** (`MegaSet1000` Set 3) and **Assign Limit** (`MegaSet1000` 
 | `1001008112345600` | `123456` | `PKR` | `400,000.00` | Valid for **Book Loan** and **Assign Limit** |
 | `0000000000000000` | `000000` | `PKR` | `0.00` | **Book Loan** → `"No limit Available"` popup & clears input |
 | `2001008112345600` | `999999` | `USD` | `0.00` | **Assign Limit** → `"Only PKR Accounts are Allowed for Limit"` |
+| `3001008112345600` | `345678` | `PKR` | `600,000.00` | Pending **Authorization → Modify** sample (Northstar Textiles) |
+| `4001008112345600` | `456789` | `PKR` | `600,000.00` | Pending **Authorization → Cancel** sample (Crescent Supplies) |
 
 ### C. Seed Loans (`src/mock/mockLoanData.js`)
 Used in **Modify**, **Cancel**, **Inquire** (`MegaSet1000` Set 4), and **Authorization** (`MegaSet1006`):
@@ -66,6 +68,10 @@ Used in **Modify**, **Cancel**, **Inquire** (`MegaSet1000` Set 4), and **Authori
 | `0002` / `2026` | `Paid` | `AUTHORIZED` | **Modify** → `"Loan is Paid"` popup; opens read-only in **Inquire** |
 | `0003` / `2026` | `Cancelled` | `AUTHORIZED` | **Modify** → `"Loan is Cancelled"`; **Cancel** → `"Deal is already Cancelled"` |
 | `0004` / `2026` | `Active` (today) | `PENDING` (`BOOK`) | **Modify** → `"Authorization is Pending against Loan No. 0004/2026"`; appears in **Authorization → Book**; valid for same-day **Cancel** |
+| `0005` / `2026` | `Active` | `PENDING` (`BOOK`) | Additional **Authorization → Book** sample |
+| `0006` / `2026` | `Active` | `PENDING` (`BOOK`) | Additional **Authorization → Book** sample |
+| `0007` / `2026` | `Active` | `PENDING` (`MODIFY`) | Appears in **Authorization → Modify**; rejection restores original terms |
+| `0008` / `2026` | `Active` | `PENDING` (`CANCEL`) | Appears in **Authorization → Cancel**; approval cancels the loan |
 
 ### D. Resetting Dummy Data
 If you want to reset all booked/modified/authorized mock records back to the original seed data:
