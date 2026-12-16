@@ -11,13 +11,42 @@ const STORE_KEY = "bahl_loan_mock_db_v1";
 function loadDb() {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const db = JSON.parse(raw);
+      const newSamples = INITIAL_LOANS.filter(
+        (loan) =>
+          ["0005", "0006", "0007", "0008"].includes(loan.loanNo) &&
+          !db.loans.some(
+            (existing) =>
+              existing.loanNo === loan.loanNo &&
+              existing.loanYear === loan.loanYear
+          )
+      );
+      const newCustomers = INITIAL_CUSTOMERS.filter(
+        (customer) =>
+          ["3001008112345600", "4001008112345600"].includes(
+            customer.accountNo
+          ) &&
+          !db.customers.some(
+            (existing) => existing.accountNo === customer.accountNo
+          )
+      );
+
+      if (newSamples.length > 0 || newCustomers.length > 0) {
+        db.loans.push(...JSON.parse(JSON.stringify(newSamples)));
+        db.customers.push(...JSON.parse(JSON.stringify(newCustomers)));
+        db.nextLoanSeq = Math.max(Number(db.nextLoanSeq) || 1, 9);
+        saveDb(db);
+      }
+
+      return db;
+    }
   } catch {
     // ignore storage errors
   }
   const initial = {
     branchDate: getTodayIsoDate(),
-    nextLoanSeq: 5,
+    nextLoanSeq: 9,
     nextVoucherSeq: 1235,
     nextTxnSeq: 1,
     customers: JSON.parse(JSON.stringify(INITIAL_CUSTOMERS)),
@@ -174,7 +203,15 @@ export const mockLoanStore = {
     const db = loadDb();
     const loan = db.loans.find((l) => l.loanNo === loanNo && l.loanYear === loanYear);
     if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
+    const originalValues = {};
+    for (const field of Object.keys(changes || {})) {
+      originalValues[field] = {
+        exists: Object.prototype.hasOwnProperty.call(loan, field),
+        value: loan[field],
+      };
+    }
     Object.assign(loan, changes, {
+      pendingOriginalValues: originalValues,
       authStatus: "PENDING",
       pendingAction: "MODIFY",
     });
@@ -197,6 +234,7 @@ export const mockLoanStore = {
     return db.loans
       .filter((l) => l.authStatus === "PENDING" && l.pendingAction === actionType)
       .map((l, idx) => ({
+        id: `${l.loanYear}-${l.loanNo}`,
         transaction_no: String(idx + 1),
         loanNo: l.loanNo,
         loanYear: l.loanYear,
@@ -213,10 +251,23 @@ export const mockLoanStore = {
     if (!loan) return { mBoolean: true, errorMessage: "Record not found" };
     if (approved) {
       if (loan.pendingAction === "CANCEL") loan.status = "Cancelled";
+      if (loan.pendingAction === "MODIFY") delete loan.pendingOriginalValues;
       loan.authStatus = "AUTHORIZED";
       loan.pendingAction = null;
     } else {
       if (loan.pendingAction === "BOOK") loan.status = "Cancelled";
+      if (loan.pendingAction === "MODIFY" && loan.pendingOriginalValues) {
+        for (const [field, original] of Object.entries(
+          loan.pendingOriginalValues
+        )) {
+          if (original.exists) {
+            loan[field] = original.value;
+          } else {
+            delete loan[field];
+          }
+        }
+        delete loan.pendingOriginalValues;
+      }
       loan.authStatus = "REJECTED";
       loan.pendingAction = null;
     }
