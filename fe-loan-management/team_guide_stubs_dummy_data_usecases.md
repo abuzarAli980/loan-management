@@ -52,6 +52,8 @@ All dummy data lives in `src/mock/` and is persisted in browser `sessionStorage`
 | `0081123456000` | `0081-123456-00-0` | `PKR` | `400,000.00` | Valid for **Book Loan** (`1000` Set 3) & **Assign Limit** (`1000` Set 2) |
 | `0000000000000` | `0000-000000-00-0` | `PKR` | `0.00` | **Book Loan** → `"No limit Available"` popup & clears input |
 | `0082123456000` | `0082-123456-00-0` | `USD` | `0.00` | **Assign Limit** → `"Only PKR Accounts are Allowed for Limit"` |
+| `3001008112345` | `3001-008112-34-5` | `PKR` | `600,000.00` | Pending **Authorization → Modify** sample (Northstar Textiles) |
+| `4001008112345` | `4001-008112-34-5` | `PKR` | `600,000.00` | Pending **Authorization → Cancel** sample (Crescent Supplies) |
 
 ### C. Seed Loans (`src/mock/mockLoanData.js`)
 
@@ -93,6 +95,11 @@ Used in **Modify**, **Cancel**, **Inquire** (`MegaSet1000` Set 4), and **Authori
 ### E. Resetting Dummy Data
 
 Whenever you edit `mockLoanData.js` or want a clean slate:
+| `0004` / `2026` | `Active` (today) | `PENDING` (`BOOK`) | **Modify** → `"Authorization is Pending against Loan No. 0004/2026"`; appears in **Authorization → Book**; valid for same-day **Cancel** |
+| `0005` / `2026` | `Active` | `PENDING` (`BOOK`) | Additional **Authorization → Book** sample |
+| `0006` / `2026` | `Active` | `PENDING` (`BOOK`) | Additional **Authorization → Book** sample |
+| `0007` / `2026` | `Active` | `PENDING` (`MODIFY`) | Appears in **Authorization → Modify**; rejection restores original terms |
+| `0008` / `2026` | `Active` | `PENDING` (`CANCEL`) | Appears in **Authorization → Cancel**; approval cancels the loan |
 
 1. Open Chrome DevTools (`F12`) → **Console**.
 2. Run:

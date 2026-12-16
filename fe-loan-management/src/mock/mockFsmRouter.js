@@ -94,13 +94,13 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
       const loan = mockLoanStore.findLoan(data.loanNo, data.loanYear);
       if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
       if (loan.status === "Cancelled") {
-        return { mBoolean: true, errorMessage: "Deal is already Cancelled" };
+        return { mBoolean: true, errorMessage: "Deal is already cancelled" };
       }
       const today = mockLoanStore.getInitContext().branchDate;
       if (loan.grantDate !== today) {
         return {
           mBoolean: true,
-          errorMessage: "Deal not booked today. Deal can not be Cancelled",
+          errorMessage: "Deal not booked today\nDeal cannot be cancelled",
         };
       }
       if (loan.authStatus === "AUTHORIZED") {
@@ -117,6 +117,12 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
   if (useCaseId === "CRM_LN_UC4_INQUIRE_LOAN" && transition === "MS1000_OK_BTN") {
     const loan = mockLoanStore.findLoan(data.loanNo, data.loanYear);
     if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
+    if (loan.authStatus === "PENDING") {
+      return {
+        mBoolean: true,
+        errorMessage: `Authorization is Pending against Loan No. ${loan.loanNo}/${loan.loanYear}`,
+      };
+    }
     return { loanData: loan };
   }
 

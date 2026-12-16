@@ -28,13 +28,16 @@ function formatDate(isoDate) {
 
 function buildLoanDetailConfig(footer, loan) {
   const loanDetail = loan || {};
-  const readOnlyText = (label, value, extra = {}) => ({
-    label,
-    isDisabled: true,
-    isVisible: true,
-    ...extra,
-    [extra.valueProperty]: value,
-  });
+  const readOnlyText = (label, value, options = {}) => {
+    const { valueProperty, ...props } = options;
+    return {
+      label,
+      isDisabled: true,
+      isVisible: true,
+      ...props,
+      [valueProperty]: value,
+    };
+  };
 
   return {
     screenTitle: "Authorize - Loan Inquire",
@@ -199,6 +202,7 @@ function hocSetup(props) {
           { prop: "ac_no", label: "A/C No.", align: "center", columnsWidth: "20" },
           { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" },
         ],
+        currentRow: null,
         tableData: [],
       },
       NextButton: { isVisible: false, isDisabled: true, label: "Next" },
@@ -217,6 +221,7 @@ function hocSetup(props) {
     selectedRow = row;
     viewedRow = null;
 
+    listConfig.value.componentProps.TransactionTableView.currentRow = row;
     listConfig.value.componentProps.ViewButton.isDisabled = false;
     listConfig.value.componentProps.AuthorizeButton.isDisabled = true;
     listConfig.value.componentProps.RejectButton.isDisabled = true;
@@ -259,6 +264,7 @@ function hocSetup(props) {
 
       selectedRow = null;
       viewedRow = null;
+      listConfig.value.componentProps.TransactionTableView.currentRow = null;
       listConfig.value.componentProps.ViewButton.isDisabled = true;
       listConfig.value.componentProps.AuthorizeButton.isDisabled = true;
       listConfig.value.componentProps.RejectButton.isDisabled = true;
@@ -311,8 +317,12 @@ function hocSetup(props) {
       props: { configObj: detailConfig },
       handlers: {
         "BackButton-onClick": async () => {
-          listConfig.value.componentProps.AuthorizeButton.isDisabled = false;
-          listConfig.value.componentProps.RejectButton.isDisabled = false;
+          listConfig.value.componentProps.TransactionTableView.currentRow =
+            selectedRow;
+          listConfig.value.componentProps.AuthorizeButton.isDisabled =
+            !selectedRow;
+          listConfig.value.componentProps.RejectButton.isDisabled =
+            !selectedRow;
           await activateView("MegaSet1006");
         },
       },

@@ -76,16 +76,18 @@
                 v-if="configObject.AccountNoTextBox != undefined ? configObject.AccountNoTextBox.isVisible : false"
                 @AccountNumberWithoutBranchCodeNumericDashes16-onChange="
                   (val) => {
-                    $emit('AccountNoTextBox-onChange', val);
+                    onAccountNoChange(val);
                   }
                 "
                 @AccountNumberWithoutBranchCodeNumericDashes16-onBlur="
                   (val) => {
+                    updateAccountNumberEntered(val);
                     $emit('AccountNoTextBox-onBlur', val);
                   }
                 "
                 @AccountNumberWithoutBranchCodeNumericDashes16-onKeyUp="
                   (val, event) => {
+                    updateAccountNumberEntered(val);
                     $emit('AccountNoTextBox-onKeyUp', val, event);
                   }
                 "
@@ -96,6 +98,15 @@
                 "
               />
 
+              <GenericTextBox
+                name="LimitTextBox"
+                ref="RefLimitTextBox"
+                :values="configObject.LimitTextBox.LimitTextBoxValue"
+                v-bind="{ ...LimitTextBox, ...configObject.LimitTextBox }"
+                v-if="configObject.LimitTextBox != undefined ? configObject.LimitTextBox.isVisible && accountNumberEntered : false"
+                @GenericTextBox-onChange="(val) => $emit('LimitTextBox-onChange', val)"
+                @GenericTextBox-onBlur="(val) => $emit('LimitTextBox-onBlur', val)"
+              />
 
               <AccountTitleString45
                     name="AcTitleTextBox"
@@ -241,7 +252,7 @@
 </template>
 <script>
 import { Form, useForm } from 'vee-validate';
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import {
   GenericDropDown,
   GenericButton,
@@ -273,10 +284,24 @@ export default {
       emit('onSubmit', values);
     }
     const configObject = reactive(props.configObj.componentProps);
+    const initialAccountNumber = configObject.AccountNoTextBox?.AccountNoTextBoxValue;
+    const accountNumberEntered = ref(Boolean(String(initialAccountNumber ?? '').trim()));
+
+    function updateAccountNumberEntered(value) {
+      accountNumberEntered.value = Boolean(String(value ?? '').trim());
+    }
+
+    function onAccountNoChange(value) {
+      updateAccountNumberEntered(value);
+      emit('AccountNoTextBox-onChange', value);
+    }
 
     return {
       onSubmit,
       configObject,
+      accountNumberEntered,
+      onAccountNoChange,
+      updateAccountNumberEntered,
       BranchDropDown: {
         spanInputs: 18,
         spanLabels: 6
@@ -297,6 +322,11 @@ export default {
       },
 
       AccountNoTextBox: {
+        spanInputs: 18,
+        spanLabels: 6
+      },
+
+      LimitTextBox: {
         spanInputs: 18,
         spanLabels: 6
       },

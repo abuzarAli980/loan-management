@@ -1,3 +1,7 @@
+import { getTodayIsoDate } from "./mockUsers";
+
+const currentIsoDate = getTodayIsoDate();
+
 export const MOCK_BRANCHES = [
   { value: "0001", option: "KARACHI MAIN-0001" },
   { value: "5016", option: "MULTAN-5016" },
@@ -43,6 +47,28 @@ export const INITIAL_CUSTOMERS = [
     incomeGl: "I01001011000",
     totalLimit: 0,
     availedLimit: 0,
+  },
+  {
+    accountNo: "3001008112345600",
+    customerNo: "345678",
+    accountTitle: "Northstar Textiles",
+    currencyCode: "PKR",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 750000.0,
+    availedLimit: 150000.0,
+  },
+  {
+    accountNo: "4001008112345600",
+    customerNo: "456789",
+    accountTitle: "Crescent Supplies",
+    currencyCode: "PKR",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 900000.0,
+    availedLimit: 300000.0,
   },
 ];
 
