@@ -11,13 +11,32 @@ const STORE_KEY = "bahl_loan_mock_db_v1";
 function loadDb() {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const db = JSON.parse(raw);
+      const newSamples = INITIAL_LOANS.filter(
+        (loan) =>
+          (loan.loanNo === "0005" || loan.loanNo === "0006") &&
+          !db.loans.some(
+            (existing) =>
+              existing.loanNo === loan.loanNo &&
+              existing.loanYear === loan.loanYear
+          )
+      );
+
+      if (newSamples.length > 0) {
+        db.loans.push(...JSON.parse(JSON.stringify(newSamples)));
+        db.nextLoanSeq = Math.max(Number(db.nextLoanSeq) || 1, 7);
+        saveDb(db);
+      }
+
+      return db;
+    }
   } catch {
     // ignore storage errors
   }
   const initial = {
     branchDate: getTodayIsoDate(),
-    nextLoanSeq: 5,
+    nextLoanSeq: 7,
     nextVoucherSeq: 1235,
     nextTxnSeq: 1,
     customers: JSON.parse(JSON.stringify(INITIAL_CUSTOMERS)),
@@ -197,6 +216,7 @@ export const mockLoanStore = {
     return db.loans
       .filter((l) => l.authStatus === "PENDING" && l.pendingAction === actionType)
       .map((l, idx) => ({
+        id: `${l.loanYear}-${l.loanNo}`,
         transaction_no: String(idx + 1),
         loanNo: l.loanNo,
         loanYear: l.loanYear,
