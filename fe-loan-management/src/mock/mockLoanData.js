@@ -12,7 +12,7 @@ export const MOCK_KIBOR_RATES = {
 
 export const INITIAL_CUSTOMERS = [
   {
-    accountNo: "1001008112345600",
+    accountNo: "1001008112345",
     customerNo: "123456",
     accountTitle: "ABC Company",
     currencyCode: "PKR",
@@ -23,7 +23,7 @@ export const INITIAL_CUSTOMERS = [
     availedLimit: 100000.0,
   },
   {
-    accountNo: "0000000000000000",
+    accountNo: "2001008112345",
     customerNo: "000000",
     accountTitle: "Zero Limit Traders",
     currencyCode: "PKR",
@@ -34,7 +34,7 @@ export const INITIAL_CUSTOMERS = [
     availedLimit: 100000.0, // Remaining = 0 -> triggers "No limit Available"
   },
   {
-    accountNo: "2001008112345600",
+    accountNo: "0000000000000",
     customerNo: "999999",
     accountTitle: "Global Exports USD",
     currencyCode: "USD", // Triggers "Only PKR Accounts are Allowed for Limit"
