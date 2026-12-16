@@ -1,7 +1,6 @@
 module.exports = {
   "stories": [
-    // "../packages/*/**/*.stories.js"    
-    "../packages/megaset1562/src/stories/MegaSet1562.stories.js",
+    "../packages/*/**/*.stories.js"
   ],
   "addons": [
     "@storybook/addon-links",
