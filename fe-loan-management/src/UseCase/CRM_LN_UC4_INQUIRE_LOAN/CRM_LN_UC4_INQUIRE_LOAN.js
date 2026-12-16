@@ -7,7 +7,7 @@ import {
 import helper from "@teresol-v2/usecase-hoc/helper";
 import MegaSet1000 from "@teresol-v2/mega-set1000";
 import MegaSet1005 from "@teresol-v2/mega-set1005";
-import { createLoanDetailsConfig } from "../loanDetailsConfig";
+import { createLoanDetailsConfig } from "../../config/loanDetailsConfig";
 
 const hocName = "CRM_LN_UC4_INQUIRE_LOAN";
 
