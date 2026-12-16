@@ -1,10 +1,7 @@
 <template>
   <div class="app-shell" ref="screenRef">
     <section class="app-main">
-      <header class="title-bar">
-        <span>{{ configObj.screenTitle || 'Credit Management' }}</span>
-        <span>{{ configObj.versionText || '' }}</span>
-      </header>
+      
 
       <div class="work-area">
         <h1 class="system-heading">{{ configObj.systemTitle || 'BANKING SYSTEM' }}</h1>
@@ -64,11 +61,6 @@
         </div>
       </div>
 
-      <footer class="status-bar">
-        <span class="status-date">{{ configObj.statusDate }}</span>
-        <span>{{ configObj.statusUser }}</span>
-        <span class="status-hint">{{ configObj.statusHint || 'Press SPACE BAR to proceed ...' }}</span>
-      </footer>
     </section>
   </div>
 </template>

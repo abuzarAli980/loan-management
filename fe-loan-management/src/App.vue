@@ -14,15 +14,7 @@
                 <br>
                 <span class="Header globalFont">{{ version }}</span>
               </el-col>
-              <el-col :lg="1" :md="1">
-                <br>
-                <el-button @click="closeModule" :tabindex="-1" :disabled="false" class="closeBtn globalFont"
-                  size="small">
-                  <el-icon class="closeIcon">
-                    <CloseBold />
-                  </el-icon>
-                </el-button>
-              </el-col>
+              
             </el-row>
           </el-menu>
         </el-header>
@@ -58,7 +50,6 @@
 </template>
 <script>
 import { APP_MODE } from "./config/appMode";
-import { CloseBold } from "@element-plus/icons-vue";
 import { reactive, ref } from "@vue/reactivity";
 import axios from "axios";
 import { useStore } from "vuex";
@@ -79,7 +70,6 @@ function preventKeyStroke(e) {
 }
 export default {
   components: {
-    CloseBold,
     lockScreenDialog,
   },
   created() {
@@ -142,7 +132,7 @@ export default {
     ///////////////////Token//////////////////////
     axios.interceptors.request.use(async (config) => {
       generateRandomUUID()
-      let token = await getToken();
+      const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
       console.log("----------------TOKEN-----------------------");
       console.log("isToken:", !!token);
       console.log("--------------------------------------------");

@@ -1,10 +1,6 @@
 <template>
   <div class="app-shell">
     <section class="app-main">
-      <header class="title-bar">
-        <span>{{ configObj.screenTitle || '' }}</span>
-        <span>{{ configObj.versionText || '' }}</span>
-      </header>
       <main class="work-area">
   <Form as="el-form" @submit="onSubmit">
     <!-- SECTION 1: Top Header (Hidden in Book; Visible in Modify, Cancel, Inquire) -->
@@ -456,11 +452,6 @@
     </fieldset>
   </Form>
       </main>
-      <footer class="status-bar">
-        <span class="status-date">{{ configObj.statusDate || '' }}</span>
-        <span class="status-user">{{ configObj.statusUser || '' }}</span>
-        <span class="status-hint">{{ configObj.statusHint || 'Press SPACE BAR to proceed ...' }}</span>
-      </footer>
     </section>
   </div>
 </template>
@@ -526,7 +517,7 @@ export default {
       NoOfDaysTextBox: { spanLabels: 11, spanInputs: 13, mandatory: true, inputLength: 3, dataType: 'numeric'},
       MaturityDateTextBox: { spanLabels: 9, spanInputs: 15 },
       BaseDropDown: { spanLabels: 3, spanInputs: 18 },
-      BaseRateTextBox: { spanLabels: 8, spanInputs: 13, mandatory: true, inputLength: 5, dataType: 'decimal' },
+      BaseRateTextBox: { spanLabels: 7, spanInputs: 13, mandatory: true, inputLength: 5, dataType: 'decimal' },
       SpreadRateTextBox: { spanLabels: 11, spanInputs: 13, mandatory: true, inputLength: 5, dataType: 'decimal' },
       ApplicableRateTextBox: { spanLabels: 11, spanInputs: 13, mandatory: true, inputLength: 6, dataType: 'decimal' },
       // OdRateTextBox: { spanLabels: 11, spanInputs: 13 },

@@ -37,8 +37,8 @@ const routes = [
   { path: "/", redirect: "/MainMenu" },
   { path: "/screenLocked", name: "screenLocked", component: screenLocked, meta: { hideNavbar: true } },
   { path: "/Login", name: "Login", component: LoginView, meta: { hideNavbar: true, title: "Login" } },
-  { path: "/MainMenu", name: "MainMenu", component: MainMenu, meta: { hideNavbar: true, title: "Main Menu" } },
-  { path: "/CreditManagement", name: "CreditManagement", component: CreditManagement, meta: { hideNavbar: true, title: "Credit Management" } },
+  { path: "/MainMenu", name: "MainMenu", component: MainMenu, meta: { hideNavbar: false, title: "Main Menu" } },
+  { path: "/CreditManagement", name: "CreditManagement", component: CreditManagement, meta: { hideNavbar: false, title: "Credit Management" } },
 
   ucRoute("CRM_SYS_UC0_SET_DATE", "Set Date", CRM_SYS_UC0_SET_DATE),
   ucRoute("CRM_LM_UC1_ASSIGN_LIMIT", "Assign Limit", CRM_LM_UC1_ASSIGN_LIMIT),

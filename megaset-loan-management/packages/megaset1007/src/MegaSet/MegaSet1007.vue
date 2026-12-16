@@ -1,10 +1,6 @@
 <template>
   <div class="app-shell">
     <section class="app-main">
-      <header class="title-bar">
-        <span>{{ configObj.screenTitle || 'Voucher' }}</span>
-        <span>{{ configObj.versionText || '' }}</span>
-      </header>
       <main class="work-area">
   <Form as="el-form" @submit="onSubmit">
     <el-row>
@@ -72,11 +68,6 @@
     </el-row>
   </Form>
       </main>
-      <footer class="status-bar">
-        <span class="status-date">{{ configObj.statusDate || '' }}</span>
-        <span class="status-user">{{ configObj.statusUser || '' }}</span>
-        <span class="status-hint">{{ configObj.statusHint || 'Press SPACE BAR to proceed ...' }}</span>
-      </footer>
     </section>
   </div>
 </template>
