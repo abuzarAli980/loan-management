@@ -29,16 +29,34 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
 
   // --- ASSIGN LIMIT ---
   if (useCaseId === "CRM_LM_UC1_ASSIGN_LIMIT" && transition === "MS1000_OK_BTN") {
-    const cust = mockLoanStore.findCustomer(data.accountNo || data.customerNo);
+    const cust = mockLoanStore.findCustomerByAccountNumberWithoutBranchCode(
+      data.accountNo || data.customerNo
+    );
     if (!cust) return { mBoolean: true, errorMessage: "Customer not found" };
     if (cust.currencyCode !== "PKR") {
       return { mBoolean: true, errorMessage: "Only PKR Accounts are Allowed for Limit" };
     }
     return { customerData: cust };
   }
+  if (useCaseId === "CRM_LM_UC1_ASSIGN_LIMIT" && transition === "MS1000_ADD_BTN") {
+    const totalLimit = Number(
+      String(data.totalLimit ?? "").replace(/,/g, "").trim()
+    );
+    return mockLoanStore.updateCustomerLimit(
+      data.accountNo || data.customerNo,
+      totalLimit
+    );
+  }
 
   // --- BOOK LOAN ---
   if (useCaseId === "CRM_LN_UC1_BOOK_LOAN") {
+    if (transition === "MS1000_ACCOUNT_NO_BLUR") {
+      const cust = mockLoanStore.findCustomer(data.accountNo);
+      if (!cust) {
+        return { mBoolean: true, errorMessage: "Account not found" };
+      }
+      return { accountTitle: cust.accountTitle };
+    }
     if (transition === "MS1000_OK_BTN") {
       const cust = mockLoanStore.findCustomer(data.accountNo);
       const remaining = cust ? cust.totalLimit - cust.availedLimit : 0;
@@ -87,13 +105,13 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
       const loan = mockLoanStore.findLoan(data.loanNo, data.loanYear);
       if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
       if (loan.status === "Cancelled") {
-        return { mBoolean: true, errorMessage: "Deal is already Cancelled" };
+        return { mBoolean: true, errorMessage: "Deal is already cancelled" };
       }
       const today = mockLoanStore.getInitContext().branchDate;
       if (loan.grantDate !== today) {
         return {
           mBoolean: true,
-          errorMessage: "Deal not booked today. Deal can not be Cancelled",
+          errorMessage: "Deal not booked today\nDeal cannot be cancelled",
         };
       }
       if (loan.authStatus === "AUTHORIZED") {
@@ -110,6 +128,12 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
   if (useCaseId === "CRM_LN_UC4_INQUIRE_LOAN" && transition === "MS1000_OK_BTN") {
     const loan = mockLoanStore.findLoan(data.loanNo, data.loanYear);
     if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
+    if (loan.authStatus === "PENDING") {
+      return {
+        mBoolean: true,
+        errorMessage: `Authorization is Pending against Loan No. ${loan.loanNo}/${loan.loanYear}`,
+      };
+    }
     return { loanData: loan };
   }
 

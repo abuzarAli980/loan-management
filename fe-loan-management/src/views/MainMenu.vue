@@ -15,6 +15,7 @@ import { ElMessageBox } from "element-plus";
 import MegaSet1002 from "@teresol-v2/mega-set1002";
 import { options } from "../mixins/alertOption.js";
 import { getSessionFooter } from "../utilities/sessionFooter";
+import { launchUseCase } from "../utilities/useCaseRoutes";
 import CRM_SYS_UC0_SET_DATE_Loader from "../UseCase/CRM_SYS_UC0_SET_DATE/CRM_SYS_UC0_SET_DATE.js";
 
 export default {
@@ -40,7 +41,12 @@ export default {
   methods: {
     async openSetDate() {
       await this.$store.dispatch("saveRoute", "MainMenu");
-      CRM_SYS_UC0_SET_DATE_Loader(this, process.env.VUE_APP_FSM_URL_CRM_SYS_UC0_SET_DATE);
+      launchUseCase(
+        this,
+        CRM_SYS_UC0_SET_DATE_Loader,
+        process.env.VUE_APP_FSM_URL_CRM_SYS_UC0_SET_DATE,
+        "Set Date"
+      );
     },
     async openCreditManagement() {
       await this.$store.dispatch("saveRoute", "CreditManagement");

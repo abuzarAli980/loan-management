@@ -11,7 +11,7 @@ import { getSessionFooter } from "../../utilities/sessionFooter";
 
 const hocName = "CRM_LM_UC1_ASSIGN_LIMIT";
 
-const MIN_CUSTOMER_DIGITS = 13;
+const ACCOUNT_NUMBER_DIGITS = 13;
 
 // Unwrap whatever the UI component emits (raw value, {value}, or DOM event)
 function unwrap(val) {
@@ -28,6 +28,22 @@ function errorText(error) {
   return String(error?.errorMessage ?? error?.message ?? "");
 }
 
+function accountDigits(value) {
+  return String(value ?? "").replace(/-/g, "").trim();
+}
+
+function formatLimit(value) {
+  return Number(value).toFixed(2);
+}
+
+function parseLimit(value) {
+  const normalized = String(unwrap(value) ?? "").replace(/,/g, "").trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : null;
+}
+
 function hocSetup(props) {
   const store = useStore();
   const footer = getSessionFooter(store);
@@ -39,9 +55,8 @@ function hocSetup(props) {
   };
   const fsm = new FsmAjax(hocConfig);
 
-  // MegaSet1000 is shared between several screens. Only Branch, Customer No
-  // (the AccountNo field) and OK / Exit are shown here; every other field is
-  // left out of componentProps so MegaSet1000's v-if hides it.
+  // MegaSet1000 is shared between several screens. Only Branch, Customer No,
+  // Limit, Add, and Back are shown here.
   const config = ref({
     screenTitle: "Credit Management - Parameter - Customer No.",
     ...footer,
@@ -60,15 +75,27 @@ function hocSetup(props) {
         isDisabled: false,
         AccountNoTextBoxValue: "",
       },
-      OkButton: { label: "OK", isVisible: true, isDisabled: false },
-      ExitButton: { label: "Exit", isVisible: true, isDisabled: false },
+      LimitTextBox: {
+        label: "Limit",
+        isVisible: true,
+        isDisabled: false,
+        mandatory: false,
+        inputLength: 15,
+        dataType: "numericDecimal",
+        LimitTextBoxValue: "",
+      },
+      OkButton: { label: "Add", isVisible: true, isDisabled: false },
+      ExitButton: { label: "Back", isVisible: true, isDisabled: false },
     },
   });
 
   const cp = () => config.value.componentProps;
 
-  // Latest text typed in the Customer No field
   let customerNo = "";
+  let loadedAccountNo = "";
+  let limitAmount = "";
+  let lookupPromise = null;
+  let lookupPromiseAccountNo = "";
 
   async function showError(error) {
     if (FsmAjax.isFsmError(error)) {
@@ -83,6 +110,104 @@ function hocSetup(props) {
     cp().BranchDropDown.defaultValue = value;
   }
 
+  function setCustomerNo(value) {
+    customerNo = String(unwrap(value) ?? "");
+    if (loadedAccountNo && accountDigits(customerNo) !== loadedAccountNo) {
+      loadedAccountNo = "";
+      limitAmount = "";
+      cp().LimitTextBox.LimitTextBoxValue = "";
+    }
+  }
+
+  function setLimit(value) {
+    limitAmount = String(unwrap(value) ?? "");
+    cp().LimitTextBox.LimitTextBoxValue = limitAmount;
+  }
+
+  async function lookupCustomerLimit() {
+    const digits = accountDigits(customerNo);
+    if (!digits) return false;
+    if (!/^\d+$/.test(digits) || digits.length !== ACCOUNT_NUMBER_DIGITS) {
+      await helper.alert("Please enter correct account number", "Message");
+      return false;
+    }
+    if (loadedAccountNo === digits) return true;
+    if (lookupPromise && lookupPromiseAccountNo === digits) {
+      return lookupPromise;
+    }
+
+    lookupPromiseAccountNo = digits;
+    lookupPromise = (async () => {
+      try {
+        const res = await fsm.post("MS1000_OK_BTN", {
+          branch: cp().BranchDropDown.BranchDropDownValue,
+          accountNo: digits,
+        });
+        const customer = res?.customerData ?? res;
+        const totalLimit = parseLimit(customer?.totalLimit);
+
+        if (!customer || totalLimit === null) {
+          await helper.alert("Customer limit was not returned", "Error");
+          return false;
+        }
+        if (accountDigits(customerNo) !== digits) return false;
+
+        loadedAccountNo = digits;
+        limitAmount = formatLimit(totalLimit);
+        cp().LimitTextBox.LimitTextBoxValue = limitAmount;
+        return true;
+      } catch (error) {
+        if (accountDigits(customerNo) !== digits) return false;
+        if (/not found/i.test(errorText(error))) {
+          await helper.alert(
+            "Please enter correct account number",
+            "Message"
+          );
+        } else {
+          await showError(error);
+        }
+        return false;
+      }
+    })();
+
+    const activeLookup = lookupPromise;
+    try {
+      return await activeLookup;
+    } finally {
+      if (lookupPromise === activeLookup) {
+        lookupPromise = null;
+        lookupPromiseAccountNo = "";
+      }
+    }
+  }
+
+  async function addLimit() {
+    const digits = accountDigits(customerNo);
+    if (!/^\d+$/.test(digits) || digits.length !== ACCOUNT_NUMBER_DIGITS) {
+      await helper.alert("Please enter correct account number", "Message");
+      return;
+    }
+
+    if (!(await lookupCustomerLimit())) return;
+
+    const totalLimit = parseLimit(limitAmount);
+    if (totalLimit === null) {
+      await helper.alert("Please enter a valid limit", "Message");
+      return;
+    }
+
+    try {
+      await fsm.post("MS1000_ADD_BTN", {
+        branch: cp().BranchDropDown.BranchDropDownValue,
+        accountNo: digits,
+        totalLimit,
+      });
+      close(false);
+    } catch (error) {
+      await showError(error);
+    }
+  }
+
   const views = [
     {
       name: "MegaSet1000",
@@ -92,51 +217,15 @@ function hocSetup(props) {
       handlers: {
         "BranchDropDown-onChange": (val) => setBranch(unwrap(val)),
 
-        "AccountNoTextBox-onChange": (val) => {
-          customerNo = String(unwrap(val) ?? "");
+        "AccountNoTextBox-onKeyUp": setCustomerNo,
+        "AccountNoTextBox-onChange": setCustomerNo,
+        "AccountNoTextBox-onBlur": async (val) => {
+          setCustomerNo(val);
+          await lookupCustomerLimit();
         },
-        "AccountNoTextBox-onBlur": (val) => {
-          customerNo = String(unwrap(val) ?? "");
-        },
-
-        "OkButton-onClick": async () => {
-          // Strip dashes: the field is dash-formatted
-          const digits = customerNo.replace(/-/g, "").trim();
-
-          if (!/^\d+$/.test(digits) || digits.length < MIN_CUSTOMER_DIGITS) {
-            await helper.alert(
-              "Please enter correct account number",
-              "Message"
-            );
-            return; // stay on this screen
-          }
-
-          try {
-            const res = await fsm.post("MS1000_OK_BTN", {
-              branch: cp().BranchDropDown.BranchDropDownValue,
-              accountNo: digits,
-            });
-            console.log(
-              "[ASSIGN LIMIT] customer data:",
-              res?.customerData ?? res
-            );
-            // Success: leave the screen. Errors (above/below) never reach this
-            // line, so they stay on the screen. Replace with the next view
-            // once the limit screen is built.
-            close(false);
-          } catch (error) {
-            // A customer that doesn't exist gets the same message as a malformed
-            // number; other server errors (e.g. non-PKR account) show as sent
-            if (/not found/i.test(errorText(error))) {
-              await helper.alert(
-                "Please enter correct account number",
-                "Message"
-              );
-            } else {
-              await showError(error);
-            }
-          }
-        },
+        "LimitTextBox-onChange": setLimit,
+        "LimitTextBox-onBlur": setLimit,
+        "OkButton-onClick": addLimit,
 
         "ExitButton-onClick": async () => {
           try {

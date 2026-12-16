@@ -119,7 +119,15 @@ const configurationObject2 = {
       isVisible: true
     },
     AccountNoTextBox: {
+      AccountNoTextBoxValue: '',
       label: 'Customer A/c No',
+      isVisible: true
+    },
+    LimitTextBox: {
+      LimitTextBoxValue: '',
+      label: 'Limit',
+      inputLength: 15,
+      dataType: 'numeric',
       isVisible: true
     },
     OkButton: {

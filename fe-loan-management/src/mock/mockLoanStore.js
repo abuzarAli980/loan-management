@@ -15,17 +15,27 @@ function loadDb() {
       const db = JSON.parse(raw);
       const newSamples = INITIAL_LOANS.filter(
         (loan) =>
-          (loan.loanNo === "0005" || loan.loanNo === "0006") &&
+          ["0005", "0006", "0007", "0008"].includes(loan.loanNo) &&
           !db.loans.some(
             (existing) =>
               existing.loanNo === loan.loanNo &&
               existing.loanYear === loan.loanYear
           )
       );
+      const newCustomers = INITIAL_CUSTOMERS.filter(
+        (customer) =>
+          ["3001008112345", "4001008112345"].includes(
+            customer.accountNo
+          ) &&
+          !db.customers.some(
+            (existing) => existing.accountNo === customer.accountNo
+          )
+      );
 
-      if (newSamples.length > 0) {
+      if (newSamples.length > 0 || newCustomers.length > 0) {
         db.loans.push(...JSON.parse(JSON.stringify(newSamples)));
-        db.nextLoanSeq = Math.max(Number(db.nextLoanSeq) || 1, 7);
+        db.customers.push(...JSON.parse(JSON.stringify(newCustomers)));
+        db.nextLoanSeq = Math.max(Number(db.nextLoanSeq) || 1, 9);
         saveDb(db);
       }
 
@@ -36,7 +46,7 @@ function loadDb() {
   }
   const initial = {
     branchDate: getTodayIsoDate(),
-    nextLoanSeq: 7,
+    nextLoanSeq: 9,
     nextVoucherSeq: 1235,
     nextTxnSeq: 1,
     customers: JSON.parse(JSON.stringify(INITIAL_CUSTOMERS)),
@@ -55,6 +65,23 @@ function normalizeAcc(val) {
   return String(val || "").replace(/-/g, "").trim();
 }
 
+function findCustomerRecord(db, input, allowAccountPrefix = false) {
+  const cleaned = normalizeAcc(input);
+  const exactMatch = db.customers.find(
+    (customer) =>
+      normalizeAcc(customer.accountNo) === cleaned ||
+      customer.customerNo === cleaned
+  );
+  if (exactMatch || !allowAccountPrefix || cleaned.length !== 13) {
+    return exactMatch;
+  }
+
+  const prefixMatches = db.customers.filter((customer) =>
+    normalizeAcc(customer.accountNo).startsWith(cleaned)
+  );
+  return prefixMatches.length === 1 ? prefixMatches[0] : undefined;
+}
+
 export const mockLoanStore = {
   reset() {
     sessionStorage.removeItem(STORE_KEY);
@@ -71,11 +98,30 @@ export const mockLoanStore = {
   },
 
   findCustomer(input) {
+    return findCustomerRecord(loadDb(), input);
+  },
+
+  findCustomerByAccountNumberWithoutBranchCode(input) {
+    return findCustomerRecord(loadDb(), input, true);
+  },
+
+  updateCustomerLimit(accountNo, totalLimit) {
     const db = loadDb();
-    const cleaned = normalizeAcc(input);
-    return db.customers.find(
-      (c) => normalizeAcc(c.accountNo) === cleaned || c.customerNo === cleaned
-    );
+    const customer = findCustomerRecord(db, accountNo, true);
+    if (!customer) return { mBoolean: true, errorMessage: "Customer not found" };
+    if (customer.currencyCode !== "PKR") {
+      return {
+        mBoolean: true,
+        errorMessage: "Only PKR Accounts are Allowed for Limit",
+      };
+    }
+    if (!Number.isFinite(totalLimit) || totalLimit < 0) {
+      return { mBoolean: true, errorMessage: "Please enter a valid limit" };
+    }
+
+    customer.totalLimit = totalLimit;
+    saveDb(db);
+    return { customerData: customer };
   },
 
   findLoan(loanNo, loanYear) {
@@ -193,7 +239,15 @@ export const mockLoanStore = {
     const db = loadDb();
     const loan = db.loans.find((l) => l.loanNo === loanNo && l.loanYear === loanYear);
     if (!loan) return { mBoolean: true, errorMessage: "Loan record not found" };
+    const originalValues = {};
+    for (const field of Object.keys(changes || {})) {
+      originalValues[field] = {
+        exists: Object.prototype.hasOwnProperty.call(loan, field),
+        value: loan[field],
+      };
+    }
     Object.assign(loan, changes, {
+      pendingOriginalValues: originalValues,
       authStatus: "PENDING",
       pendingAction: "MODIFY",
     });
@@ -233,10 +287,23 @@ export const mockLoanStore = {
     if (!loan) return { mBoolean: true, errorMessage: "Record not found" };
     if (approved) {
       if (loan.pendingAction === "CANCEL") loan.status = "Cancelled";
+      if (loan.pendingAction === "MODIFY") delete loan.pendingOriginalValues;
       loan.authStatus = "AUTHORIZED";
       loan.pendingAction = null;
     } else {
       if (loan.pendingAction === "BOOK") loan.status = "Cancelled";
+      if (loan.pendingAction === "MODIFY" && loan.pendingOriginalValues) {
+        for (const [field, original] of Object.entries(
+          loan.pendingOriginalValues
+        )) {
+          if (original.exists) {
+            loan[field] = original.value;
+          } else {
+            delete loan[field];
+          }
+        }
+        delete loan.pendingOriginalValues;
+      }
       loan.authStatus = "REJECTED";
       loan.pendingAction = null;
     }

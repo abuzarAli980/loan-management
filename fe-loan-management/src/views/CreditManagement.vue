@@ -12,6 +12,7 @@ import { computed } from "vue";
 import { useStore } from "vuex";
 import MegaSet1003 from "@teresol-v2/mega-set1003";
 import { getSessionFooter } from "../utilities/sessionFooter";
+import { launchUseCase } from "../utilities/useCaseRoutes";
 
 import CRM_LM_UC1_ASSIGN_LIMIT_Loader from "../UseCase/CRM_LM_UC1_ASSIGN_LIMIT/CRM_LM_UC1_ASSIGN_LIMIT.js";
 import CRM_LN_UC1_BOOK_LOAN_Loader from "../UseCase/CRM_LN_UC1_BOOK_LOAN/CRM_LN_UC1_BOOK_LOAN.js";
@@ -23,13 +24,41 @@ import CRM_AU_UC2_AUTH_MODIFY_Loader from "../UseCase/CRM_AU_UC2_AUTH_MODIFY/CRM
 import CRM_AU_UC3_AUTH_CANCEL_Loader from "../UseCase/CRM_AU_UC3_AUTH_CANCEL/CRM_AU_UC3_AUTH_CANCEL.js";
 
 const OPTION_MAP = {
-  "Loans:Book": [CRM_LN_UC1_BOOK_LOAN_Loader, () => process.env.VUE_APP_FSM_URL_CRM_LN_UC1_BOOK_LOAN],
-  "Loans:Modify": [CRM_LN_UC2_MODIFY_LOAN_Loader, () => process.env.VUE_APP_FSM_URL_CRM_LN_UC2_MODIFY_LOAN],
-  "Loans:Cancel": [CRM_LN_UC3_CANCEL_LOAN_Loader, () => process.env.VUE_APP_FSM_URL_CRM_LN_UC3_CANCEL_LOAN],
-  "Loans:Inquire": [CRM_LN_UC4_INQUIRE_LOAN_Loader, () => process.env.VUE_APP_FSM_URL_CRM_LN_UC4_INQUIRE_LOAN],
-  "Authorization:Book": [CRM_AU_UC1_AUTH_BOOK_Loader, () => process.env.VUE_APP_FSM_URL_CRM_AU_UC1_AUTH_BOOK],
-  "Authorization:Modify": [CRM_AU_UC2_AUTH_MODIFY_Loader, () => process.env.VUE_APP_FSM_URL_CRM_AU_UC2_AUTH_MODIFY],
-  "Authorization:Cancel": [CRM_AU_UC3_AUTH_CANCEL_Loader, () => process.env.VUE_APP_FSM_URL_CRM_AU_UC3_AUTH_CANCEL],
+  "Loans:Book": {
+    loader: CRM_LN_UC1_BOOK_LOAN_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_LN_UC1_BOOK_LOAN,
+    title: "Book Loan",
+  },
+  "Loans:Modify": {
+    loader: CRM_LN_UC2_MODIFY_LOAN_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_LN_UC2_MODIFY_LOAN,
+    title: "Modify Loan",
+  },
+  "Loans:Cancel": {
+    loader: CRM_LN_UC3_CANCEL_LOAN_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_LN_UC3_CANCEL_LOAN,
+    title: "Cancel Loan",
+  },
+  "Loans:Inquire": {
+    loader: CRM_LN_UC4_INQUIRE_LOAN_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_LN_UC4_INQUIRE_LOAN,
+    title: "Inquire Loan",
+  },
+  "Authorization:Book": {
+    loader: CRM_AU_UC1_AUTH_BOOK_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_AU_UC1_AUTH_BOOK,
+    title: "Authorize Book",
+  },
+  "Authorization:Modify": {
+    loader: CRM_AU_UC2_AUTH_MODIFY_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_AU_UC2_AUTH_MODIFY,
+    title: "Authorize Modify",
+  },
+  "Authorization:Cancel": {
+    loader: CRM_AU_UC3_AUTH_CANCEL_Loader,
+    getUrl: () => process.env.VUE_APP_FSM_URL_CRM_AU_UC3_AUTH_CANCEL,
+    title: "Authorize Cancel",
+  },
 };
 
 export default {
@@ -58,14 +87,19 @@ export default {
   methods: {
     async openAssignLimit() {
       await this.$store.dispatch("saveRoute", "CreditManagement");
-      CRM_LM_UC1_ASSIGN_LIMIT_Loader(this, process.env.VUE_APP_FSM_URL_CRM_LM_UC1_ASSIGN_LIMIT);
+      launchUseCase(
+        this,
+        CRM_LM_UC1_ASSIGN_LIMIT_Loader,
+        process.env.VUE_APP_FSM_URL_CRM_LM_UC1_ASSIGN_LIMIT,
+        "Assign Limit"
+      );
     },
     async handleMenuOption({ menu, option }) {
       const entry = OPTION_MAP[`${menu}:${option}`];
       if (!entry) return;
-      const [loader, getUrl] = entry;
+      const { loader, getUrl, title } = entry;
       await this.$store.dispatch("saveRoute", "CreditManagement");
-      loader(this, getUrl());
+      launchUseCase(this, loader, getUrl(), title);
     },
     async goBackToMainMenu() {
       await this.$store.dispatch("saveRoute", "MainMenu");
