@@ -65,6 +65,23 @@ function normalizeAcc(val) {
   return String(val || "").replace(/-/g, "").trim();
 }
 
+function findCustomerRecord(db, input, allowAccountPrefix = false) {
+  const cleaned = normalizeAcc(input);
+  const exactMatch = db.customers.find(
+    (customer) =>
+      normalizeAcc(customer.accountNo) === cleaned ||
+      customer.customerNo === cleaned
+  );
+  if (exactMatch || !allowAccountPrefix || cleaned.length !== 13) {
+    return exactMatch;
+  }
+
+  const prefixMatches = db.customers.filter((customer) =>
+    normalizeAcc(customer.accountNo).startsWith(cleaned)
+  );
+  return prefixMatches.length === 1 ? prefixMatches[0] : undefined;
+}
+
 export const mockLoanStore = {
   reset() {
     sessionStorage.removeItem(STORE_KEY);
@@ -81,11 +98,30 @@ export const mockLoanStore = {
   },
 
   findCustomer(input) {
+    return findCustomerRecord(loadDb(), input);
+  },
+
+  findCustomerByAccountNumberWithoutBranchCode(input) {
+    return findCustomerRecord(loadDb(), input, true);
+  },
+
+  updateCustomerLimit(accountNo, totalLimit) {
     const db = loadDb();
-    const cleaned = normalizeAcc(input);
-    return db.customers.find(
-      (c) => normalizeAcc(c.accountNo) === cleaned || c.customerNo === cleaned
-    );
+    const customer = findCustomerRecord(db, accountNo, true);
+    if (!customer) return { mBoolean: true, errorMessage: "Customer not found" };
+    if (customer.currencyCode !== "PKR") {
+      return {
+        mBoolean: true,
+        errorMessage: "Only PKR Accounts are Allowed for Limit",
+      };
+    }
+    if (!Number.isFinite(totalLimit) || totalLimit < 0) {
+      return { mBoolean: true, errorMessage: "Please enter a valid limit" };
+    }
+
+    customer.totalLimit = totalLimit;
+    saveDb(db);
+    return { customerData: customer };
   },
 
   findLoan(loanNo, loanYear) {
