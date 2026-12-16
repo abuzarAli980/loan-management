@@ -1,3 +1,7 @@
+import { getTodayIsoDate } from "./mockUsers";
+
+const currentIsoDate = getTodayIsoDate();
+
 export const MOCK_BRANCHES = [
   { value: "0001", option: "KARACHI MAIN-0001" },
   { value: "5016", option: "MULTAN-5016" },
@@ -12,7 +16,7 @@ export const MOCK_KIBOR_RATES = {
 
 export const INITIAL_CUSTOMERS = [
   {
-    accountNo: "1001008112345",
+    accountNo: "1001008112345600",
     customerNo: "123456",
     accountTitle: "ABC Company",
     currencyCode: "PKR",
@@ -23,7 +27,7 @@ export const INITIAL_CUSTOMERS = [
     availedLimit: 100000.0,
   },
   {
-    accountNo: "2001008112345",
+    accountNo: "0000000000000000",
     customerNo: "000000",
     accountTitle: "Zero Limit Traders",
     currencyCode: "PKR",
@@ -34,7 +38,7 @@ export const INITIAL_CUSTOMERS = [
     availedLimit: 100000.0, // Remaining = 0 -> triggers "No limit Available"
   },
   {
-    accountNo: "0000000000000",
+    accountNo: "2001008112345600",
     customerNo: "999999",
     accountTitle: "Global Exports USD",
     currencyCode: "USD", // Triggers "Only PKR Accounts are Allowed for Limit"
@@ -44,6 +48,28 @@ export const INITIAL_CUSTOMERS = [
     totalLimit: 0,
     availedLimit: 0,
   },
+  {
+    accountNo: "3001008112345600",
+    customerNo: "345678",
+    accountTitle: "Northstar Textiles",
+    currencyCode: "PKR",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 750000.0,
+    availedLimit: 150000.0,
+  },
+  {
+    accountNo: "4001008112345600",
+    customerNo: "456789",
+    accountTitle: "Crescent Supplies",
+    currencyCode: "PKR",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 900000.0,
+    availedLimit: 300000.0,
+  },
 ];
 
 export const INITIAL_LOANS = [
@@ -51,7 +77,7 @@ export const INITIAL_LOANS = [
     loanNo: "0001",
     loanYear: "2026",
     status: "Active",
-    authStatus: "AUTHORIZED", // Can be modified or inquired
+    authStatus: "PENDING", // Can be modified or inquired
     pendingAction: null,
     accountNo: "1001008112345600",
     accountTitle: "ABC Company",
@@ -60,7 +86,7 @@ export const INITIAL_LOANS = [
     incomeGl: "I01001011000",
     totalLimit: 500000.0,
     limitBalance: 400000.0,
-    grantDate: "2026-12-10", // Older date -> triggers "Deal not booked today..." on Cancel
+    grantDate: "2026-12-16",
     dealAmount: 10000.0,
     docRef1: "ABCD",
     docRef2: "1234",
@@ -226,5 +252,72 @@ export const INITIAL_LOANS = [
     odRate: 15.0,
     profitAmount: 4157.53,
     receivableAmount: 129157.53,
+  },
+  {
+    loanNo: "0007",
+    loanYear: "2026",
+    status: "Active",
+    authStatus: "PENDING",
+    pendingAction: "MODIFY",
+    accountNo: "3001008112345600",
+    accountTitle: "Northstar Textiles",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 750000.0,
+    limitBalance: 540000.0,
+    grantDate: "2026-12-12",
+    dealAmount: 60000.0,
+    docRef1: "MODF",
+    docRef2: "0007",
+    docRef3: "2026",
+    remarks: "Revised working capital terms pending authorization",
+    accrual: 18.5,
+    noOfDays: 90,
+    maturityDate: "2027-03-12",
+    baseType: "3 Month KIBOR",
+    baseRate: 11.5,
+    spreadRate: 2.0,
+    applicableRate: 13.5,
+    odRate: 15.0,
+    profitAmount: 1997.26,
+    receivableAmount: 61997.26,
+    pendingOriginalValues: {
+      dealAmount: { exists: true, value: 50000.0 },
+      docRef1: { exists: true, value: "OLDM" },
+      remarks: { exists: true, value: "Existing working capital terms" },
+      noOfDays: { exists: true, value: 60 },
+      maturityDate: { exists: true, value: "2027-02-10" },
+    },
+  },
+  {
+    loanNo: "0008",
+    loanYear: "2026",
+    status: "Active",
+    authStatus: "PENDING",
+    pendingAction: "CANCEL",
+    accountNo: "4001008112345600",
+    accountTitle: "Crescent Supplies",
+    accountCurrency: "PAKISTANI RUPEES-586",
+    assetGl: "A01001011000",
+    incomeGl: "I01001011000",
+    totalLimit: 900000.0,
+    limitBalance: 450000.0,
+    grantDate: "2026-12-15",
+    dealAmount: 150000.0,
+    docRef1: "CANC",
+    docRef2: "0008",
+    docRef3: "2026",
+    remarks: "Cancellation request pending authorization",
+    accrual: 24.5,
+    noOfDays: 75,
+    maturityDate: "2027-03-01",
+    baseType: "FIXED RATE",
+    baseRate: 0.0,
+    spreadRate: 2.5,
+    applicableRate: 2.5,
+    odRate: 5.0,
+    profitAmount: 770.55,
+    receivableAmount: 150770.55,
   },
 ];
