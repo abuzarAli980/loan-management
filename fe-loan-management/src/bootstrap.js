@@ -33,10 +33,8 @@ const vMaskV3 = {
   unmounted: vMaskV2.unbind,
 };
 
-const timeoutInMS = 1200000; // 20 min
-const autoLockTimeoutInMS = 300000; // 5 min
+const timeoutInMS = 1200000; // 20 min inactivity logout
 let timeoutId;
-let autoLockTimeout;
 
 function handleInactive() {
   if (APP_MODE.useMockAuth) {
@@ -47,20 +45,12 @@ function handleInactive() {
   useKeycloak().keycloak.logout();
 }
 
-function autoLockScreen() {
-  if (!store.getters.getDisableLockScreen && store.getters.getHeaders.loginUserId) {
-    store.dispatch("lockScreen", true);
-  }
-}
-
 function startTimer() {
   timeoutId = setTimeout(handleInactive, timeoutInMS);
-  autoLockTimeout = setTimeout(autoLockScreen, autoLockTimeoutInMS);
 }
 
 function resetTimer() {
   clearTimeout(timeoutId);
-  clearTimeout(autoLockTimeout);
   startTimer();
 }
 

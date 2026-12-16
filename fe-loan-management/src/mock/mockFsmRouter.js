@@ -39,6 +39,13 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
 
   // --- BOOK LOAN ---
   if (useCaseId === "CRM_LN_UC1_BOOK_LOAN") {
+    if (transition === "MS1000_ACCOUNT_NO_BLUR") {
+      const cust = mockLoanStore.findCustomer(data.accountNo);
+      if (!cust) {
+        return { mBoolean: true, errorMessage: "Account not found" };
+      }
+      return { accountTitle: cust.accountTitle };
+    }
     if (transition === "MS1000_OK_BTN") {
       const cust = mockLoanStore.findCustomer(data.accountNo);
       const remaining = cust ? cust.totalLimit - cust.availedLimit : 0;
