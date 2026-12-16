@@ -29,12 +29,23 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
 
   // --- ASSIGN LIMIT ---
   if (useCaseId === "CRM_LM_UC1_ASSIGN_LIMIT" && transition === "MS1000_OK_BTN") {
-    const cust = mockLoanStore.findCustomer(data.accountNo || data.customerNo);
+    const cust = mockLoanStore.findCustomerByAccountNumberWithoutBranchCode(
+      data.accountNo || data.customerNo
+    );
     if (!cust) return { mBoolean: true, errorMessage: "Customer not found" };
     if (cust.currencyCode !== "PKR") {
       return { mBoolean: true, errorMessage: "Only PKR Accounts are Allowed for Limit" };
     }
     return { customerData: cust };
+  }
+  if (useCaseId === "CRM_LM_UC1_ASSIGN_LIMIT" && transition === "MS1000_ADD_BTN") {
+    const totalLimit = Number(
+      String(data.totalLimit ?? "").replace(/,/g, "").trim()
+    );
+    return mockLoanStore.updateCustomerLimit(
+      data.accountNo || data.customerNo,
+      totalLimit
+    );
   }
 
   // --- BOOK LOAN ---
