@@ -24,7 +24,7 @@ function loadDb() {
       );
       const newCustomers = INITIAL_CUSTOMERS.filter(
         (customer) =>
-          ["3001008112345600", "4001008112345600"].includes(
+          ["3001008112345", "4001008112345"].includes(
             customer.accountNo
           ) &&
           !db.customers.some(
