@@ -2,7 +2,6 @@ import { createRouter, createWebHistory } from "vue-router";
 import store from "../store";
 import { APP_MODE } from "../config/appMode";
 
-import screenLocked from "../views/LockScreen.vue";
 import LoginView from "../views/LoginView.vue";
 import MainMenu from "../views/MainMenu.vue";
 import CreditManagement from "../views/CreditManagement.vue";
@@ -30,12 +29,11 @@ const ucRoute = (id, title, component) => ({
   path: `/${id}`,
   name: id,
   component,
-  meta: { hideNavbar: true, title },
+  meta: { hideNavbar: false, title },
 });
 
 const routes = [
   { path: "/", redirect: "/MainMenu" },
-  { path: "/screenLocked", name: "screenLocked", component: screenLocked, meta: { hideNavbar: true } },
   { path: "/Login", name: "Login", component: LoginView, meta: { hideNavbar: true, title: "Login" } },
   { path: "/MainMenu", name: "MainMenu", component: MainMenu, meta: { hideNavbar: false, title: "Main Menu" } },
   { path: "/CreditManagement", name: "CreditManagement", component: CreditManagement, meta: { hideNavbar: false, title: "Credit Management" } },

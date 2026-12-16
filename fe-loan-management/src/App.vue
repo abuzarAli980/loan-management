@@ -1,20 +1,18 @@
 <template>
   <div class="common-layout" v-if="isAuthenticated">
-    <lockScreenDialog />
     <el-container style="height: 100vh" v-if="!$route.meta.hideNavbar">
       <el-container>
         <el-header>
           <el-menu background-color="rgb(0, 155, 131)" text-color="black">
             <el-row class="headerRow" style="padding-left: 1%; align-items: center">
               <el-col :lg="16" :md="15">
-                <br>
+                <br />
                 <span class="Header globalFont">{{ $route.meta.title }}</span>
               </el-col>
               <el-col :lg="7" :md="8">
-                <br>
+                <br />
                 <span class="Header globalFont">{{ version }}</span>
               </el-col>
-              
             </el-row>
           </el-menu>
         </el-header>
@@ -31,8 +29,9 @@
               </el-col>
               <el-col :lg="18" :md="18">
                 <div style="border: 1px inset">
-                  <span class="Footer">{{ getFooter.loginBranch }} -
-                    {{ getFooter.loginUserId }}</span>
+                  <span class="Footer">
+                    {{ getFooter.loginBranch }} - {{ getFooter.loginUserId }}
+                  </span>
                 </div>
               </el-col>
             </el-row>
@@ -48,15 +47,15 @@
     <h5>Loading...</h5>
   </div>
 </template>
+
 <script>
 import { APP_MODE } from "./config/appMode";
 import { reactive, ref } from "@vue/reactivity";
 import axios from "axios";
-import { useStore } from "vuex";
 import { getToken, useKeycloak } from "@teresol/vue-keycloak";
 import { confirmOptions } from "../src/mixins/alertOption.js";
 import { ElMessageBox } from "element-plus";
-import lockScreenDialog from './components/lockScreenDialog.vue';
+
 function preventKeyStroke(e) {
   e = e || window.event;
   if (
@@ -64,44 +63,30 @@ function preventKeyStroke(e) {
     (e.keyCode >= 69 && e.keyCode <= 103) ||
     (e.keyCode >= 104 && e.keyCode <= 222)
   ) {
-    // If tab key is pressed
-    e.preventDefault(); // Stop event from its action
+    e.preventDefault();
   }
 }
+
 export default {
-  components: {
-    lockScreenDialog,
-  },
   created() {
     window.addEventListener("keyup", this.keyUpHandler);
     window.addEventListener("keydown", this.keyDownHandler);
-    window.addEventListener("keydown", this.handleKeyPress);
-  },
-  mounted() {
-    console.log("mounted");
-    if (typeof window !== "undefined") {
-      document.addEventListener("keydown", this.handleKeyPress);
-    }
   },
   beforeUnmount() {
-    console.log("unMounted");
     window.removeEventListener("keyup", this.keyUpHandler);
     window.removeEventListener("keydown", this.keyDownHandler);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("keydown", this.handleKeyPress);
-    }
   },
   computed: {
     getDay() {
       const date = this.$store.getters.getHeaders.loginBranchDate;
       if (!date) return "";
       return new Date(date).toLocaleString("en-us", { weekday: "long" });
-      },
-      getfooterDate() {
-        const date = this.$store.getters.getHeaders.loginBranchDate;
-        if (!date || date.length < 10) return "";
-        return `${date.substring(8, 10)}/${date.substring(5, 7)}/${date.substring(0, 4)}`;
-      },
+    },
+    getfooterDate() {
+      const date = this.$store.getters.getHeaders.loginBranchDate;
+      if (!date || date.length < 10) return "";
+      return `${date.substring(8, 10)}/${date.substring(5, 7)}/${date.substring(0, 4)}`;
+    },
     getterRoute() {
       return reactive(this.$store.getters.getRoute);
     },
@@ -110,240 +95,244 @@ export default {
     },
   },
   setup() {
-    /////////////////////////////////////////////////
     const isAuthenticated = APP_MODE.useMockAuth
       ? ref(true)
       : useKeycloak().isAuthenticated;
-    const store = useStore()
-    const handleKeyPress = (evt) => {
-      if (evt.key == "F4") {
-        if (!store.getters.getDisableLockScreen) {
-          if (store.getters.getHeaders.loginUserId != "") {
-            store.dispatch('lockScreen', true)
-          }
-        }
-      }
-    }
-    const UUID = ref()
+
+    const UUID = ref();
     const generateRandomUUID = () => {
       UUID.value = crypto.randomUUID();
-    }
-    /////////////////////////////////////////////////
-    ///////////////////Token//////////////////////
+    };
+
     axios.interceptors.request.use(async (config) => {
-      generateRandomUUID()
+      generateRandomUUID();
       const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
-      console.log("----------------TOKEN-----------------------");
-      console.log("isToken:", !!token);
-      console.log("--------------------------------------------");
 
       config.headers = {
         Authorization: `Bearer ${token}`,
-        "X-LOGGING-ID": `${UUID.value}`
-    };
-    store.dispatch('disableLockScreen', true)
-    document.body.classList.add("loading-indicator");
-    if (config.hasOwnProperty("data")) {
-      if (config.data != "undefined") {
+        "X-LOGGING-ID": `${UUID.value}`,
+      };
+
+      document.body.classList.add("loading-indicator");
+      if (config.hasOwnProperty("data") && config.data != "undefined") {
         if (config.data.transition == "KILL") {
           document.body.classList.remove("loading-indicator");
         }
       }
-    }
-    if (config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES) {
-      let buttonsList = document.querySelectorAll("._custom_button");
-      if (buttonsList) {
-        for (let index = 0; index < buttonsList.length; index++) {
-          console.log(buttonsList[index]);
-          buttonsList[index].classList.add("disableUseCaseButton");
-        }
-      }
-      document.addEventListener("keydown", preventKeyStroke);
-      document.removeEventListener("keydown", handleKeyPress);
-    }
-    return config;
-  });
 
-  ////////////////////////////////////////
-  axios.interceptors.response.use(
-    async (response) => {
-      document.body.classList.remove("loading-indicator");
-      store.dispatch('disableLockScreen', false)
-      if (
-        response.config.url !=
-        process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES
-      ) {
-        let buttonsList = document.querySelectorAll("._custom_button");
+      if (config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES) {
+        const buttonsList = document.querySelectorAll("._custom_button");
         if (buttonsList) {
           for (let index = 0; index < buttonsList.length; index++) {
-            console.log(buttonsList[index]);
+            buttonsList[index].classList.add("disableUseCaseButton");
+          }
+        }
+        document.addEventListener("keydown", preventKeyStroke);
+      }
+      return config;
+    });
+
+    axios.interceptors.response.use(
+      async (response) => {
+        document.body.classList.remove("loading-indicator");
+        if (
+          response.config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES
+        ) {
+          const buttonsList = document.querySelectorAll("._custom_button");
+          if (buttonsList) {
+            for (let index = 0; index < buttonsList.length; index++) {
+              buttonsList[index].classList.remove("disableUseCaseButton");
+            }
+          }
+          document.removeEventListener("keydown", preventKeyStroke);
+        }
+        return response;
+      },
+      function (error) {
+        document.body.classList.remove("loading-indicator");
+        const buttonsList = document.querySelectorAll("._custom_button");
+        if (buttonsList) {
+          for (let index = 0; index < buttonsList.length; index++) {
             buttonsList[index].classList.remove("disableUseCaseButton");
           }
         }
         document.removeEventListener("keydown", preventKeyStroke);
-        document.addEventListener("keydown", handleKeyPress);
+        if (error.message.includes("401")) {
+          error.message = "You Are Not Authorize To Perform This Activity";
+        }
+        return Promise.reject(error);
       }
-      return response;
-    },
-    function (error) {
-      document.body.classList.remove("loading-indicator");
-      store.dispatch('disableLockScreen', false)
-      let buttonsList = document.querySelectorAll("._custom_button");
-      if (buttonsList) {
-        for (let index = 0; index < buttonsList.length; index++) {
-          console.log(buttonsList[index]);
-          buttonsList[index].classList.remove("disableUseCaseButton");
+    );
+
+    const version = process.env.VUE_APP_APPVERSION;
+    return {
+      version,
+      isAuthenticated,
+    };
+  },
+  methods: {
+    simulate(element, eventName) {
+      const eventMatchers = {
+        HTMLEvents:
+          /^(?:load|unload|abort|error|select|change|submit|reset|focus|blur|resize|scroll)$/,
+        MouseEvents: /^(?:click|dblclick|mouse(?:down|up|over|move|out))$/,
+      };
+      const defaultOptions = {
+        pointerX: 0,
+        pointerY: 0,
+        button: 0,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        metaKey: false,
+        bubbles: true,
+        cancelable: true,
+      };
+      const options = this.extend(defaultOptions, arguments[2] || {});
+      let oEvent;
+      let eventType = null;
+
+      for (const name in eventMatchers) {
+        if (eventMatchers[name].test(eventName)) {
+          eventType = name;
+          break;
         }
       }
-      document.removeEventListener("keydown", preventKeyStroke);
-      document.addEventListener("keydown", handleKeyPress);
-      if(error.message.includes('401')){
-        error.message="You Are Not Authorize To Perform This Activity"
-      }
-      return Promise.reject(error);
-    }
-    );
-    /////////////////////////////////////////
-  //
-  const version = process.env.VUE_APP_APPVERSION;
-  return {
-    version,
-    isAuthenticated,
-    handleKeyPress,
-  };
-},
-methods: {
-  simulate(element, eventName) {
-    var eventMatchers = {
-      HTMLEvents:
-        /^(?:load|unload|abort|error|select|change|submit|reset|focus|blur|resize|scroll)$/,
-      MouseEvents: /^(?:click|dblclick|mouse(?:down|up|over|move|out))$/,
-    };
-    var defaultOptions = {
-      pointerX: 0,
-      pointerY: 0,
-      button: 0,
-      ctrlKey: false,
-      altKey: false,
-      shiftKey: false,
-      metaKey: false,
-      bubbles: true,
-      cancelable: true,
-    };
-    var options = this.extend(defaultOptions, arguments[2] || {});
-    var oEvent,
-      eventType = null;
 
-    for (var name in eventMatchers) {
-      if (eventMatchers[name].test(eventName)) {
-        eventType = name;
-        break;
-      }
-    }
-
-    if (!eventType)
-      throw new SyntaxError(
-        "Only HTMLEvents and MouseEvents interfaces are supported"
-      );
-
-    if (document.createEvent) {
-      oEvent = document.createEvent(eventType);
-      if (eventType == "HTMLEvents") {
-        oEvent.initEvent(eventName, options.bubbles, options.cancelable);
-      } else {
-        oEvent.initMouseEvent(
-          eventName,
-          options.bubbles,
-          options.cancelable,
-          document.defaultView,
-          options.button,
-          options.pointerX,
-          options.pointerY,
-          options.pointerX,
-          options.pointerY,
-          options.ctrlKey,
-          options.altKey,
-          options.shiftKey,
-          options.metaKey,
-          options.button,
-          element
+      if (!eventType) {
+        throw new SyntaxError(
+          "Only HTMLEvents and MouseEvents interfaces are supported"
         );
       }
-      element.dispatchEvent(oEvent);
-    } else {
-      options.clientX = options.pointerX;
-      options.clientY = options.pointerY;
-      var evt = document.createEventObject();
-      oEvent = this.extend(evt, options);
-      element.fireEvent("on" + eventName, oEvent);
-    }
-    return element;
-  },
-  extend(destination, source) {
-    for (var property in source) destination[property] = source[property];
-    return destination;
-  },
-  closeModule() {
-  ElMessageBox.confirm("Are You Sure, You Want To Exit!", "Message", confirmOptions)
-    .then(() => {
-      this.$store.dispatch("killTransition");
-      this.$router.push("/" + (this.getterRoute || "MainMenu"));
-    });
-},
-  keyUpHandler(e) {
-    // debugger
-    if (e.keyCode == 9) {
-      if (document.activeElement.id.includes("Table")) {
-        var el =
-          document.activeElement.children[0].children[2].children[0]
-            .children[0].children[0].children[0].children[1].children[0];
-        var loop =
-          document.activeElement.children[0].children[2].children[0]
-            .children[0].children[0].children[0].children[1];
-        loop.children[0].tabIndex = 0;
-        this.simulate(el, "click");
-        el.focus();
-      }
-    }
-    if (e.keyCode == 38) {
-      var el = document.activeElement;
-      //console.log(el.tagName)
-      if (el.tagName == "TR") {
-        el.tabIndex = "-1";
-        if (el.previousSibling) {
-          el.previousSibling.tabIndex = "0";
-          //console.log("up key:",el)
-          this.simulate(el.previousSibling, "click");
-          el.previousSibling.focus();
-        }
-      }
-    }
-    if (e.keyCode == 40) {
-      var el = document.activeElement;
-      //console.log(el.tagName)
-      if (el.tagName == "TR") {
-        el.tabIndex = "-1";
-        if (el.nextSibling) {
-          el.nextSibling.tabIndex = "0";
-          //console.log("down key",el)
-          this.simulate(el.nextSibling, "click");
-          el.nextSibling.focus();
-        }
-      }
-    }
-  },
-  keyDownHandler(e) {
-    const keyEvent = new KeyboardEvent("keydown", { key: "Enter" });
 
-    if (e.keyCode == 16) {
-      //console.log("active element:",document.activeElement)
-      var el = document.activeElement;
-      if (el.id.includes("DropDown")) {
-        el.dispatchEvent(keyEvent);
-        e.preventDefault();
+      if (document.createEvent) {
+        oEvent = document.createEvent(eventType);
+        if (eventType == "HTMLEvents") {
+          oEvent.initEvent(eventName, options.bubbles, options.cancelable);
+        } else {
+          oEvent.initMouseEvent(
+            eventName,
+            options.bubbles,
+            options.cancelable,
+            document.defaultView,
+            options.button,
+            options.pointerX,
+            options.pointerY,
+            options.pointerX,
+            options.pointerY,
+            options.ctrlKey,
+            options.altKey,
+            options.shiftKey,
+            options.metaKey,
+            options.button,
+            element
+          );
+        }
+        element.dispatchEvent(oEvent);
+      } else {
+        options.clientX = options.pointerX;
+        options.clientY = options.pointerY;
+        const evt = document.createEventObject();
+        oEvent = this.extend(evt, options);
+        element.fireEvent("on" + eventName, oEvent);
       }
-    }
+      return element;
+    },
+    extend(destination, source) {
+      for (const property in source) destination[property] = source[property];
+      return destination;
+    },
+    closeModule() {
+      ElMessageBox.confirm(
+        "Are You Sure, You Want To Exit!",
+        "Message",
+        confirmOptions
+      ).then(() => {
+        this.$store.dispatch("killTransition");
+        this.$router.push("/" + (this.getterRoute || "MainMenu"));
+      });
+    },
+    keyUpHandler(e) {
+      if (e.keyCode == 9) {
+        if (document.activeElement.id.includes("Table")) {
+          const el =
+            document.activeElement.children[0].children[2].children[0]
+              .children[0].children[0].children[0].children[1].children[0];
+          const loop =
+            document.activeElement.children[0].children[2].children[0]
+              .children[0].children[0].children[0].children[1];
+          loop.children[0].tabIndex = 0;
+          this.simulate(el, "click");
+          el.focus();
+        }
+      }
+      if (e.keyCode == 38) {
+        const el = document.activeElement;
+        if (el.tagName == "TR") {
+          el.tabIndex = "-1";
+          if (el.previousSibling) {
+            el.previousSibling.tabIndex = "0";
+            this.simulate(el.previousSibling, "click");
+            el.previousSibling.focus();
+          }
+        }
+      }
+      if (e.keyCode == 40) {
+        const el = document.activeElement;
+        if (el.tagName == "TR") {
+          el.tabIndex = "-1";
+          if (el.nextSibling) {
+            el.nextSibling.tabIndex = "0";
+            this.simulate(el.nextSibling, "click");
+            el.nextSibling.focus();
+          }
+        }
+      }
+    },
+    keyDownHandler(e) {
+      const keyEvent = new KeyboardEvent("keydown", { key: "Enter" });
+      if (e.keyCode == 16) {
+        const el = document.activeElement;
+        if (el.id.includes("DropDown")) {
+          el.dispatchEvent(keyEvent);
+          e.preventDefault();
+        }
+      }
+    },
   },
-},
 };
 </script>
+
+<style>
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.common-layout > .el-container {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.common-layout .el-container .el-container {
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.common-layout .el-main {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  background: #a0c8a8;
+}
+
+/* Override leftover min-height: 100vh on stripped MegaSets */
+.common-layout .el-main .app-shell {
+  min-height: 100% !important;
+}
+</style>
