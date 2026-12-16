@@ -142,7 +142,7 @@ export default {
     ///////////////////Token//////////////////////
     axios.interceptors.request.use(async (config) => {
       generateRandomUUID()
-      let token = await getToken();
+      const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
       console.log("----------------TOKEN-----------------------");
       console.log("isToken:", !!token);
       console.log("--------------------------------------------");
