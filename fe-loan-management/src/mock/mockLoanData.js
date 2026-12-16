@@ -1,3 +1,7 @@
+import { getTodayIsoDate } from "./mockUsers";
+
+const currentIsoDate = getTodayIsoDate();
+
 export const MOCK_BRANCHES = [
   { value: "0001", option: "KARACHI MAIN-0001" },
   { value: "5016", option: "MULTAN-5016" },
@@ -51,7 +55,7 @@ export const INITIAL_LOANS = [
     loanNo: "0001",
     loanYear: "2026",
     status: "Active",
-    authStatus: "AUTHORIZED", // Can be modified or inquired
+    authStatus: "PENDING", // Can be modified or inquired
     pendingAction: null,
     accountNo: "1001008112345600",
     accountTitle: "ABC Company",
@@ -60,7 +64,7 @@ export const INITIAL_LOANS = [
     incomeGl: "I01001011000",
     totalLimit: 500000.0,
     limitBalance: 400000.0,
-    grantDate: "2026-12-10", // Older date -> triggers "Deal not booked today..." on Cancel
+    grantDate: "2026-12-16",
     dealAmount: 10000.0,
     docRef1: "ABCD",
     docRef2: "1234",
