@@ -453,8 +453,13 @@ function hocSetup(props) {
         }
 
         // Populate MegaSet1007 rows BEFORE activating view (shallow reactive spread in 1007)
-        ms1007.setVoucherData(response);
-        await switchScreen("MegaSet1007", "Book Loan - Voucher");
+        await helper.alert(
+        `Loan ${ms1007.generatedLoanRef.value} has been parked for Authorization.`,
+        "Message"
+        );
+        close(false);
+        // ms1007.setVoucherData(response);
+        // await switchScreen("MegaSet1007", "Book Loan - Voucher");
       } catch (error) {
         if (FsmAjax.isFsmError(error)) {
           await helper.alert(error, "Message");
@@ -511,7 +516,7 @@ function hocSetup(props) {
     async onPrintClick() {
       // Stays on 1007 until user clicks OK
       await helper.alert(
-        `Loan ${ms1007.generatedLoanRef.value} is parked for Authorization. Voucher printed successfully.`,
+        `Voucher printed successfully.`,
         "Message"
       );
     },
