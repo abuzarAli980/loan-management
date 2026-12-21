@@ -74,9 +74,13 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
     if (transition === "MS1005_BOOK_BTN") {
       return mockLoanStore.bookLoan(data);
     }
-    if (transition === "MS1007_OK_BTN") {
-      return {};
-    }
+  }
+
+  if (
+    useCaseId === "CRM_AU_UC1_AUTH_BOOK" &&
+    transition === "MS1007_OK_BTN"
+  ) {
+    return {};
   }
 
   // --- MODIFY LOAN ---

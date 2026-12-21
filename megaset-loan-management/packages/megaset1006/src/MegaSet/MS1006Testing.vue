@@ -43,7 +43,7 @@ export default {
   setup() {
     return reactive({
       configurationObject: {
-        screenTitle: 'Transaction List',
+        screenTitle: 'Pending Loan List',
         statusDate: 'Sat - 05/11/2022',
         statusUser: '1023 - TESTING',
         componentProps: {
@@ -52,36 +52,50 @@ export default {
             tableHeight: '350px',
             tableData: [
               {
-                transaction_no: '1',
+              loanNoYear: '0004 / 2026',
                 ac_title: 'ABC Company',
                 ac_no: '10010081123456011',
-                currency: 'PKR',
+              currency: 'PKR',
+              status: 'Pending Book',
+              amount: '100,000.00',
               }
             ],
             tableColumns: [
               {
-                prop: 'transaction_no',
-                label: 'Transaction No.',
+              prop: 'loanNoYear',
+              label: 'Loan No./Loan Year',
                 align: 'center',
-                columnsWidth: '10'
+              columnsWidth: '15'
               },
               {
                 prop: 'ac_title',
                 label: 'A/C Title',
                 align: 'center',
-                columnsWidth: '10'
+              columnsWidth: '25'
               },
               {
                 prop: 'ac_no',
                 label: 'A/C No.',
                 align: 'center',
-                columnsWidth: '10'
+              columnsWidth: '20'
               },
               {
                 prop: 'currency',
                 label: 'Currency',
                 align: 'center',
                 columnsWidth: '10'
+            },
+            {
+              prop: 'amount',
+              label: 'Amount',
+              align: 'center',
+              columnsWidth: '15'
+            },
+            {
+              prop: 'status',
+              label: 'Status',
+              align: 'center',
+              columnsWidth: '15'
               }
             ],
             isDisabled: false,

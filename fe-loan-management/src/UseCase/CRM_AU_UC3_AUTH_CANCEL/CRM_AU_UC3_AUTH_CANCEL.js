@@ -9,6 +9,7 @@ import helper from "@teresol-v2/usecase-hoc/helper";
 import MegaSet1005 from "@teresol-v2/mega-set1005";
 import MegaSet1006 from "@teresol-v2/mega-set1006";
 import { getSessionFooter } from "../../utilities/sessionFooter";
+import { toPendingLoanTableRow } from "../../utilities/loanAuthorization";
 
 const hocName = "CRM_AU_UC3_AUTH_CANCEL";
 
@@ -197,10 +198,12 @@ function hocSetup(props) {
         tableWidth: 100,
         tableHeight: "220px",
         tableColumns: [
-          { prop: "transaction_no", label: "Transaction No.", align: "center", columnsWidth: "10" },
-          { prop: "ac_title", label: "A/C Title", align: "center", columnsWidth: "20" },
+          { prop: "loanNoYear", label: "Loan No./Loan Year", align: "center", columnsWidth: "15" },
+          { prop: "ac_title", label: "A/C Title", align: "center", columnsWidth: "25" },
           { prop: "ac_no", label: "A/C No.", align: "center", columnsWidth: "20" },
           { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" },
+          { prop: "amount", label: "Amount", align: "center", columnsWidth: "15" },
+          { prop: "status", label: "Status", align: "center", columnsWidth: "15" },
         ],
         currentRow: null,
         tableData: [],
@@ -229,7 +232,7 @@ function hocSetup(props) {
 
   function requireSelection() {
     if (selectedRow) return selectedRow;
-    helper.alert("Please select a transaction", "Message");
+    helper.alert("Please select a pending loan", "Message");
     return null;
   }
 
@@ -245,7 +248,7 @@ function hocSetup(props) {
     const row = requireSelection();
     if (!row) return;
     if (viewedRow !== row) {
-      await helper.alert("Please view the selected transaction first", "Message");
+      await helper.alert("Please view the selected loan first", "Message");
       return;
     }
 
@@ -270,7 +273,7 @@ function hocSetup(props) {
       listConfig.value.componentProps.RejectButton.isDisabled = true;
 
       await helper.alert(
-        approved ? "Transaction Authorized" : "Transaction Rejected",
+        approved ? "Loan Authorized" : "Loan Rejected",
         "Message"
       );
     } catch (error) {
@@ -336,7 +339,11 @@ function hocSetup(props) {
       const rows = Array.isArray(data?.transactions) ? data.transactions : [];
       const tableData =
         listConfig.value.componentProps.TransactionTableView.tableData;
-      tableData.splice(0, tableData.length, ...rows);
+      tableData.splice(
+        0,
+        tableData.length,
+        ...rows.map(toPendingLoanTableRow)
+      );
       activateView("MegaSet1006");
     },
     (error, source) => helper.alert(error, `${source} - Error`)

@@ -9,7 +9,7 @@
                 <br />
                 <span class="Header globalFont">{{ $route.meta.title }}</span>
               </el-col>
-              <el-col :lg="7" :md="8">
+              <el-col :lg="8" :md="9" style="text-align: right; padding-right: 1%">
                 <br />
                 <span class="Header globalFont">{{ version }}</span>
               </el-col>

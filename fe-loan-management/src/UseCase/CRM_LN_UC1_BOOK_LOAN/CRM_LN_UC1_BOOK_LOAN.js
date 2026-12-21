@@ -10,7 +10,6 @@ import helper from "@teresol-v2/usecase-hoc/helper";
 
 import MegaSet1000 from "@teresol-v2/mega-set1000";
 import MegaSet1005 from "@teresol-v2/mega-set1005";
-import MegaSet1007 from "@teresol-v2/mega-set1007";
 import { getSessionFooter, formatIsoToDisplay } from "../../utilities/sessionFooter";
 
 const hocName = "CRM_LN_UC1_BOOK_LOAN";
@@ -452,14 +451,11 @@ function hocSetup(props) {
           return;
         }
 
-        // Populate MegaSet1007 rows BEFORE activating view (shallow reactive spread in 1007)
         await helper.alert(
-        `Loan ${ms1007.generatedLoanRef.value} has been parked for Authorization.`,
-        "Message"
+          `Loan ${response?.loanNo || ""}/${response?.loanYear || ""} has been parked for Authorization.`,
+          "Message"
         );
         close(false);
-        // ms1007.setVoucherData(response);
-        // await switchScreen("MegaSet1007", "Book Loan - Voucher");
       } catch (error) {
         if (FsmAjax.isFsmError(error)) {
           await helper.alert(error, "Message");
@@ -485,40 +481,6 @@ function hocSetup(props) {
       } catch (error) {
         await helper.alert(error, "Error");
       }
-    },
-  };
-
-  // --------------------------------------------------------------------------
-  // SCREEN 3: MegaSet1007 (Voucher Screen)
-  // --------------------------------------------------------------------------
-  const ms1007 = {
-    generatedLoanRef: ref(""),
-
-    setVoucherData(response = {}) {
-      ms1007.generatedLoanRef.value = `${response.loanNo || "0000"}/${response.loanYear || ""}`;
-      megaSet1007Config.value.componentProps.ExportVoucherTableView.tableData =
-        response.voucherRows || [];
-    },
-
-    async onOkClick() {
-      await helper.alert(
-        `Loan ${ms1007.generatedLoanRef.value} has been parked for Authorization.`,
-        "Message"
-      );
-      try {
-        await fsm.post("MS1007_OK_BTN", {});
-      } catch (error) {
-        // ignore exit error
-      }
-      close(false); // Routes back to CreditManagement (1003)
-    },
-
-    async onPrintClick() {
-      // Stays on 1007 until user clicks OK
-      await helper.alert(
-        `Voucher printed successfully.`,
-        "Message"
-      );
     },
   };
 
@@ -647,33 +609,6 @@ function hocSetup(props) {
     },
   });
 
-  const megaSet1007Config = ref({
-    screenTitle: "Book Loan - Voucher",
-    ...getSessionFooter(store),
-    componentProps: {
-      section1: { isVisible: true },
-      ExportVoucherTableView: {
-        isVisible: true,
-        isDisabled: false,
-        tableWidth: 250,
-        tableHeight: "350px",
-        tableData: [],
-        tableColumns: [
-          { prop: "transaction_code", label: "Transaction Code", align: "center", columnsWidth: "10" },
-          { prop: "voucher_no", label: "Voucher No.", align: "center", columnsWidth: "10" },
-          { prop: "transaction_no", label: "Transaction No.", align: "center", columnsWidth: "10" },
-          { prop: "account_no", label: "Account No.", align: "center", columnsWidth: "10" },
-          { prop: "account_title", label: "Account Title", align: "center", columnsWidth: "10" },
-          { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" },
-          { prop: "debit_amount", label: "Debit Amount", align: "center", columnsWidth: "10" },
-          { prop: "credit_amount", label: "Credit Amount", align: "center", columnsWidth: "10" },
-        ],
-      },
-      OkButton: { label: "Ok", isVisible: true, isDisabled: false, nativeType: "button" },
-      PrintButton: { label: "Print", isVisible: true, isDisabled: false, nativeType: "button" },
-    },
-  });
-
   // --------------------------------------------------------------------------
   // EVENT HANDLER MAPS
   // --------------------------------------------------------------------------
@@ -716,11 +651,6 @@ function hocSetup(props) {
     "ExitButton-onClick": () => ms1005.onExitClick(),
   };
 
-  const MegaSet1007Handlers = {
-    "OkButton-onClick": () => ms1007.onOkClick(),
-    "PrintButton-onClick": () => ms1007.onPrintClick(),
-  };
-
   // --------------------------------------------------------------------------
   // VIEW MANAGER
   // --------------------------------------------------------------------------
@@ -738,13 +668,6 @@ function hocSetup(props) {
       component: MegaSet1005,
       props: { configObj: megaSet1005Config },
       handlers: MegaSet1005Handlers,
-    },
-    {
-      name: "MegaSet1007",
-      title: megaSet1007Config.value.screenTitle,
-      component: MegaSet1007,
-      props: { configObj: megaSet1007Config },
-      handlers: MegaSet1007Handlers,
     },
   ];
 

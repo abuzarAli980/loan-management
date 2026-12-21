@@ -4,6 +4,7 @@ import {
   MOCK_KIBOR_RATES,
   MOCK_BRANCHES,
 } from "./mockLoanData";
+import { toPendingLoanTableRow } from "../utilities/loanAuthorization";
 import { getTodayIsoDate } from "./mockUsers";
 
 const STORE_KEY = "bahl_loan_mock_db_v1";
@@ -80,6 +81,41 @@ function findCustomerRecord(db, input, allowAccountPrefix = false) {
     normalizeAcc(customer.accountNo).startsWith(cleaned)
   );
   return prefixMatches.length === 1 ? prefixMatches[0] : undefined;
+}
+
+function createLoanVoucherRows(db, loan) {
+  const voucherNo = `${String(db.nextVoucherSeq++).padStart(4, "0")} / ${loan.loanYear}`;
+  const formattedAmount = Number(loan.dealAmount || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const firstTransactionNo = String(db.nextTxnSeq++);
+  const secondTransactionNo = String(db.nextTxnSeq++);
+
+  return [
+    {
+      id: 1,
+      transaction_code: "36036",
+      voucher_no: voucherNo,
+      transaction_no: firstTransactionNo,
+      account_no: loan.assetGl,
+      account_title: "Financing",
+      currency: "PKR",
+      debit_amount: formattedAmount,
+      credit_amount: "",
+    },
+    {
+      id: 2,
+      transaction_code: "86036",
+      voucher_no: voucherNo,
+      transaction_no: secondTransactionNo,
+      account_no: loan.accountNo,
+      account_title: loan.accountTitle,
+      currency: "PKR",
+      debit_amount: "",
+      credit_amount: formattedAmount,
+    },
+  ];
 }
 
 export const mockLoanStore = {
@@ -161,9 +197,6 @@ export const mockLoanStore = {
     const dealAmt = Number(String(payload.dealAmount || 0).replace(/,/g, ""));
     const loanNo = String(db.nextLoanSeq++).padStart(4, "0");
     const loanYear = db.branchDate.substring(0, 4);
-    const voucherNo = `${String(db.nextVoucherSeq++).padStart(4, "0")} / ${loanYear}`;
-    const txn1 = String(db.nextTxnSeq++);
-    const txn2 = String(db.nextTxnSeq++);
 
     const newLoan = {
       loanNo,
@@ -199,40 +232,7 @@ export const mockLoanStore = {
     db.loans.push(newLoan);
     saveDb(db);
 
-    const formattedAmt = dealAmt.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-    return {
-      loanNo,
-      loanYear,
-      loanData: newLoan,
-      voucherRows: [
-        {
-          id: 1,
-          transaction_code: "36036",
-          voucher_no: voucherNo,
-          transaction_no: txn1,
-          account_no: newLoan.assetGl,
-          account_title: "Financing",
-          currency: "PKR",
-          debit_amount: formattedAmt,
-          credit_amount: "",
-        },
-        {
-          id: 2,
-          transaction_code: "86036",
-          voucher_no: voucherNo,
-          transaction_no: txn2,
-          account_no: newLoan.accountNo,
-          account_title: newLoan.accountTitle,
-          currency: "PKR",
-          debit_amount: "",
-          credit_amount: formattedAmt,
-        },
-      ],
-    };
+    return { loanNo, loanYear, loanData: newLoan };
   },
 
   parkModification(loanNo, loanYear, changes) {
@@ -269,23 +269,31 @@ export const mockLoanStore = {
     const db = loadDb();
     return db.loans
       .filter((l) => l.authStatus === "PENDING" && l.pendingAction === actionType)
-      .map((l, idx) => ({
-        id: `${l.loanYear}-${l.loanNo}`,
-        transaction_no: String(idx + 1),
-        loanNo: l.loanNo,
-        loanYear: l.loanYear,
-        ac_title: l.accountTitle,
-        ac_no: l.accountNo,
-        currency: "PKR",
-        loanData: l,
-      }));
+      .map((l) =>
+        toPendingLoanTableRow({
+          id: `${l.loanYear}-${l.loanNo}`,
+          loanNo: l.loanNo,
+          loanYear: l.loanYear,
+          accountTitle: l.accountTitle,
+          accountNo: l.accountNo,
+          currency: "PKR",
+          pendingAction: l.pendingAction,
+          dealAmount: l.dealAmount,
+          loanData: l,
+        })
+      );
   },
 
   decideAuthorization(loanNo, loanYear, approved) {
     const db = loadDb();
     const loan = db.loans.find((l) => l.loanNo === loanNo && l.loanYear === loanYear);
     if (!loan) return { mBoolean: true, errorMessage: "Record not found" };
+    let voucherRows;
     if (approved) {
+      if (loan.pendingAction === "BOOK") {
+        voucherRows = loan.voucherRows || createLoanVoucherRows(db, loan);
+        loan.voucherRows = voucherRows;
+      }
       if (loan.pendingAction === "CANCEL") loan.status = "Cancelled";
       if (loan.pendingAction === "MODIFY") delete loan.pendingOriginalValues;
       loan.authStatus = "AUTHORIZED";
@@ -308,6 +316,6 @@ export const mockLoanStore = {
       loan.pendingAction = null;
     }
     saveDb(db);
-    return { loanData: loan };
+    return { loanData: loan, ...(voucherRows ? { voucherRows } : {}) };
   },
 };
