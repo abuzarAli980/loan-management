@@ -1,87 +1,71 @@
-/*! \brief This folder has the main class that has all the exported http endpoints from this service.
- *
- *
- */
 package com.teresol.dataaccess.ms.web;
-/**
- * Following libraries and classes are imported in the class:
- *
- *  All the Custom Classes and Dtos imports:
- *
- * dtos.TransactionDetailRequestDto:                     TransactionDetailRequestDto contains all the request parameters to perform the transactionDetail,ResponseCodeTransactionDetail,ResponseCodeTransaction and transactionDetailGeneric endpoint. It is passed as the parameter in getTransactionDetail,getRefNoTransactionDetailQry,getResponseCodeTD and getTransactionDetailGeneric method which further passes it to MainTransactionService method.
- * dtos.TransactionDetailResponseDto:                    TransactionDetailResponseDto contains all the response parameters which will be returned as result of the transactionDetail,ResponseCodeTransactionDetail,ResponseCodeTransaction and transactionDetailGeneric endpoint respectively. It is the return type of that getTransactionDetail,getRefNoTransactionDetailQry,getResponseCodeTD and getTransactionDetailGeneric method.
- * dtos.TransactionDetailsUpdateRequestDto:              TransactionDetailsUpdateRequestDto contains all the request parameters to perform the UpdateTransactionDetails endpoint. It is passed as the parameter in UpdateTransactionDetails method which further passes it to MainTransactionService method.
- * dtos.TransactionDetailsUpdateResponseDto:             TransactionDetailsUpdateResponseDto contains all the response parameters which will be returned as result of the UpdateTransactionDetails endpoint. It is the return type of that UpdateTransactionDetails method.
- * dtos.TransactionDetailPostRequestDto:                  TransactionDetailPostRequestDto contains all the request parameters to perform the transactionDetail,insertRtpsActivityLogDetail endpoint. It is passed as the parameter in InsertTransactionDetails, insertRtpsActivityLogDetail method which further passes it to MainTransactionService method.
- * dtos.TransactionDetailPostResponseDto:                 TransactionDetailPostResponseDto contains all the response parameters which will be returned as result of the transactionDetail,insertRtpsActivityLogDetail endpoint. It is the return type of that InsertTransactionDetails, insertRtpsActivityLogDetail method.
- * dataaccess.tieUp.services.MainTransactionService:     MainTransactionService is used to call the TransactionQueries class methods.
 
- * All the built-in classes imports :
- *
- * reflect.InvocationTargetException     It is used when the exception isthrown by an invoked method or constructor
- * sql.SQLException:                     It is used when method throws SQL Exception.
- * java.util.List                        List of Dtos is returned so List is imported.
- * jakarta.inject.Inject:                Inject is used to inject the Logger and MainTransactionService classes.
- * jakarta.ws.rs.Path:                   Path is used to declare the path of service and Endpoint.
- * jakarta.ws.rs.Produces:               Annotates that the method produces an output.
- * jakarta.ws.rs.core.MediaType:         Describes the type of output.
- * org.jboss.logging.Logger:             It is used to generate the logs for testing or debugging purpose.
- * jakarta.ws.rs.GET                     Defines the HTTP GET request.
- * jakarta.ws.rs.POST                    Defines the HTTP POST request.
- * jakarta.ws.rs.PUT                     Defines the HTTP PUT request.
- * jakarta.ws.rs.BeanParam               Gets query params in the form of one class.
- */
-
-import java.lang.reflect.InvocationTargetException;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
-import jakarta.inject.Inject;
-import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.MediaType;
-
-import org.jboss.logging.Logger;
 
 import com.teresol.dataaccess.ms.dto.*;
-import com.teresol.dataaccess.ms.services.*;
+import com.teresol.dataaccess.ms.services.LoanModifyService;
 
+import io.smallrye.common.annotation.Blocking;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.jboss.logging.Logger;
+import jakarta.validation.Valid;
 
-/**
-* This is main Class for calling TransactionDA with separate input and output parts of the query
-* Service Names:    MainTransactionService.java
-* Calling Classes:  MainTransactionService.java, Logger
-* @author           Mushahid, Minhaj, Wali, Rahool, Sundus
-* @version          1.0
-* @param  url       http://localhost:8082/transaction
-* @return           return the result in the form of Dto as per requested Endpoint.
-* @brief            Entry Point of Transaction Detail dataaccess microservice.
-*/
-
-/**Path declaration for method*/
-@SuppressWarnings("CallToPrintStackTrace")
-@Path("/transaction")
+@Path("/data-access")
 public class MainResource {
 
-  /**
-   * Injection and declaration of Logger object
-   */
-  @Inject
-  Logger logger;
+    @Inject
+    LoanModifyService loanModifyService;
 
-  /**
-   * MainTransactionService class is imported to call the getTransactionDetail method which retrieves the data from database.
-   */
-  //@Inject
-  //MainTransactionService mainTransactionService;
+    @Inject
+    Logger logger;
 
-  //**********************************************************************************************/
-  //*********************************Start Code Region: TransactionDetail - GET ************/
-  //********************************************************************************************/
+    @GET
+    @Path("/loan-modify/get")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    @Operation(summary = "Retrieve loan details for loan modification")
+    @APIResponse(
+            responseCode = "200",
+            description = "Loan details",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
+    @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
+    @APIResponse(responseCode = "404", description = "Loan was not found")
+    @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
+    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
+            @Valid @BeanParam LoanModifyGetRequestDTO request) {
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
+            throw new BadRequestException("loan_no and loan_year must each contain four digits");
+        }
 
-  
-
-
-
+        LoanModifyGetResponseDTO loan;
+        try {
+            short year = Short.parseShort(loanYear);
+            loan = loanModifyService.getLoanModifyInfo(loanNo, year);
+        } catch (SQLException e) {
+            logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
+            throw new InternalServerErrorException("Unable to retrieve loan details", e);
+        }
+        if (loan == null) {
+            throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
+        }
+        return List.of(loan);
+    }
 }
-

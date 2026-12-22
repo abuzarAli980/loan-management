@@ -1,7 +1,33 @@
 package com.teresol.core.api.dto;
-import com.fasterxml.jackson.annotation.JsonInclude;
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
+import jakarta.ws.rs.QueryParam;
+
 public class LoanModifyGetRequestDTO {
-    // Add your fields here
+
+    @QueryParam("loan_no")
+    private String loanNo;
+
+    @QueryParam("loan_year")
+    private String loanYear;
+
+    public String getLoanNo() {
+        return loanNo;
+    }
+
+    public void setLoanNo(String loanNo) {
+        this.loanNo = loanNo;
+    }
+
+    public String getLoanYear() {
+        return loanYear;
+    }
+
+    public void setLoanYear(String loanYear) {
+        this.loanYear = loanYear;
+    }
+
+    @Override
+    public String toString() {
+        return "LoanModifyGetRequestDTO{loanNo='" + loanNo + "', loanYear='" + loanYear + "'}";
+    }
 }
