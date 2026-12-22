@@ -2,7 +2,7 @@
  *
  *
  */
-package com.teresol.dataaccess.ms.dataaccess_ms_transaction.web;
+package com.teresol.dataaccess.ms.web;
 /**
  * Following libraries and classes are imported in the class:
  *
@@ -21,32 +21,30 @@ package com.teresol.dataaccess.ms.dataaccess_ms_transaction.web;
  * reflect.InvocationTargetException     It is used when the exception isthrown by an invoked method or constructor
  * sql.SQLException:                     It is used when method throws SQL Exception.
  * java.util.List                        List of Dtos is returned so List is imported.
- * javax.inject.Inject:                  Inject is used to inject the Logger and MainTieUpService classes to perform the functionality of these classes.
- * javax.ws.rs.Path:                     Path is used to declare the path of service and Endpoint.
- * javax.ws.rs.Produces:                 Annotates that the method produces an output
- * javax.ws.rs.core.MediaType:           Describes the type of output
+ * jakarta.inject.Inject:                Inject is used to inject the Logger and MainTransactionService classes.
+ * jakarta.ws.rs.Path:                   Path is used to declare the path of service and Endpoint.
+ * jakarta.ws.rs.Produces:               Annotates that the method produces an output.
+ * jakarta.ws.rs.core.MediaType:         Describes the type of output.
  * org.jboss.logging.Logger:             It is used to generate the logs for testing or debugging purpose.
- * javax.ws.rs.GET                       Define the HTTP GET request.
- * javax.ws.rs.POST                      Define the HTTP POST request.
- * javax.ws.rs.PUT                       Define the HTTP PUT request.
- * javax.ws.rs.BeanParam                 BeamParam is used to get all the query params in the form of one class.
+ * jakarta.ws.rs.GET                     Defines the HTTP GET request.
+ * jakarta.ws.rs.POST                    Defines the HTTP POST request.
+ * jakarta.ws.rs.PUT                     Defines the HTTP PUT request.
+ * jakarta.ws.rs.BeanParam               Gets query params in the form of one class.
  */
 
 import java.lang.reflect.InvocationTargetException;
-import java.security.InvalidParameterException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import javax.inject.Inject;
-import javax.validation.Valid;
-import javax.ws.rs.*;
-import javax.ws.rs.core.MediaType;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
 
-import com.teresol.dataaccess.ms.dataaccess_ms_transaction.util.Utility;
 import org.jboss.logging.Logger;
 
-import com.teresol.dataaccess.ms.dataaccess_ms_transaction.dto.*;
-import com.teresol.dataaccess.ms.dataaccess_ms_transaction.services.MainTransactionService;
+import com.teresol.dataaccess.ms.dto.*;
+import com.teresol.dataaccess.ms.services.*;
 
 
 /**
@@ -74,56 +72,16 @@ public class MainResource {
   /**
    * MainTransactionService class is imported to call the getTransactionDetail method which retrieves the data from database.
    */
-  @Inject
-  MainTransactionService mainTransactionService;
-
-  @Inject
-  Utility utility;
+  //@Inject
+  //MainTransactionService mainTransactionService;
 
   //**********************************************************************************************/
   //*********************************Start Code Region: TransactionDetail - GET ************/
   //********************************************************************************************/
 
-  @POST
-  @Path("/da_insertEmpDetail")
-  @Consumes(MediaType.APPLICATION_JSON)
-  @Produces(MediaType.APPLICATION_JSON)
-  public List<empdetpostresDTO> insertEmployeeData(empdetpostreqDTO empdetpostreqDto)
-          throws SQLException, InvocationTargetException, IllegalAccessException, NoSuchMethodException {
-    try {
-      logger.info("Request on employee dataaccess with request dto as : "+empdetpostreqDto);
+  
 
-      return mainTransactionService.insertEmployeeData(empdetpostreqDto);
-    } catch (Exception e) {
-      e.printStackTrace();
-      logger.info("Exception insertEmployeeData INSERT Request");
 
-      List<empdetpostresDTO> empdetpostresDto = new ArrayList<>();
-      empdetpostresDTO dtos = new empdetpostresDTO();
-      //dtos.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
-      //dtos.setMboolean(true);
-      empdetpostresDto.add(dtos);
-      return empdetpostresDto;
-    }
-  }
-
-  @GET
-  @Path("/da_getEmployeeDetails")
-  @Produces(MediaType.APPLICATION_JSON)
-  public List<empdetresDTO> getEmployeeInformation(@Valid @BeanParam EmployeeDetailRequestDTO EmployeeDetailRequestDTO) {
-    try {
-      logger.info("Endpoint 'getEmployeeDetails' was accessed to retrieve employee details.");
-      return mainTransactionService.getEmployeeInformation(EmployeeDetailRequestDTO);
-    } catch (Exception e) {
-      e.printStackTrace();
-      logger.info("An exception occurred while processing the 'getEmployeeDetails' endpoint: " + e.getMessage());
-
-      List<empdetresDTO> EmployeeDetailResponseDTOS = new ArrayList<>();
-      empdetresDTO dto = new empdetresDTO();
-      EmployeeDetailResponseDTOS.add(dto);
-      return EmployeeDetailResponseDTOS;
-    }
-  }
 
 }
 
