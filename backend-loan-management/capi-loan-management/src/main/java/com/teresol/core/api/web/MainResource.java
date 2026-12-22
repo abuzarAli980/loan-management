@@ -1,20 +1,15 @@
-package com.teresol.core.api.core_api_tieup.web;
+package com.teresol.core.api.web;
 
-import com.teresol.core.api.core_api_tieup.dto.*;
-import com.teresol.core.api.core_api_tieup.services.MainService;
-
-import org.jboss.logging.Logger;
+import com.teresol.core.api.dto.*;
+import com.teresol.core.api.services.MainService;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.util.ArrayList;
-import java.util.List;
 
 
 
