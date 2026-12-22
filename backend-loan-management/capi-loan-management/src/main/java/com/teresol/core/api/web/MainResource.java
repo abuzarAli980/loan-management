@@ -38,14 +38,7 @@ public class MainResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/getLoansInfo-LoanModify")
     @Operation(summary = "Get loan information for loan modification")
-    @APIResponse(
-            responseCode = "200",
-            description = "Loan details",
-            content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON,
-                    schema = @Schema(
-                            type = SchemaType.ARRAY,
-                            implementation = LoanModifyGetResponseDTO.class)))
+    @APIResponse(responseCode = "200", description = "Loan details", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
     @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
     @APIResponse(responseCode = "404", description = "Loan was not found")
     @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
@@ -55,4 +48,3 @@ public class MainResource {
         return loanModifyService.getLoanModifyInfo(loanModifyGetRequestDTO);
     }
 }
-

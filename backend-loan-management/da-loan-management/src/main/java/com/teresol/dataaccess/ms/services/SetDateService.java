@@ -17,7 +17,7 @@ import com.teresol.dataaccess.ms.dto.SystemDateResponseDTO;
 import com.teresol.dataaccess.ms.querystores.SystemDateQueries;
 
 @ApplicationScoped
-public class MainTransactionService {
+public class SetDateService {
 
     @Inject
     DataSource dataSource;

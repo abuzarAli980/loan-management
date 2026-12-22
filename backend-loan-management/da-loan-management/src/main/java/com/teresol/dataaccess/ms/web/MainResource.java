@@ -10,7 +10,7 @@ import io.smallrye.common.annotation.Blocking;
 
 import org.jboss.logging.Logger;
 
-import com.teresol.dataaccess.ms.services.MainTransactionService;
+import com.teresol.dataaccess.ms.services.SetDateService;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
@@ -75,7 +75,7 @@ public class MainResource {
     }
 
     @Inject
-  MainTransactionService mainTransactionService;
+  SetDateService mainTransactionService;
 
   @GET
   @Path("/da_getSystemDate")
