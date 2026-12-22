@@ -1,27 +1,80 @@
 package com.teresol.dataaccess.ms.web;
 
+import java.sql.SQLException;
 import java.util.List;
+
+import com.teresol.dataaccess.ms.dto.*;
+import com.teresol.dataaccess.ms.services.LoanModifyService;
+
+import io.smallrye.common.annotation.Blocking;
 
 import org.jboss.logging.Logger;
 
-import com.teresol.dataaccess.ms.dto.SystemDateRequestDTO;
-import com.teresol.dataaccess.ms.dto.SystemDateResponseDTO;
 import com.teresol.dataaccess.ms.services.MainTransactionService;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.jboss.logging.Logger;
+import jakarta.validation.Valid;
 
-@Path("/transaction")
+@Path("/data-access")
 public class MainResource {
 
-  @Inject
-  Logger logger;
+    @Inject
+    LoanModifyService loanModifyService;
 
-  @Inject
+    @Inject
+    Logger logger;
+
+    @GET
+    @Path("/loan-modify/get")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    @Operation(summary = "Retrieve loan details for loan modification")
+    @APIResponse(
+            responseCode = "200",
+            description = "Loan details",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
+    @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
+    @APIResponse(responseCode = "404", description = "Loan was not found")
+    @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
+    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
+            @Valid @BeanParam LoanModifyGetRequestDTO request) {
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
+            throw new BadRequestException("loan_no and loan_year must each contain four digits");
+        }
+
+        LoanModifyGetResponseDTO loan;
+        try {
+            short year = Short.parseShort(loanYear);
+            loan = loanModifyService.getLoanModifyInfo(loanNo, year);
+        } catch (SQLException e) {
+            logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
+            throw new InternalServerErrorException("Unable to retrieve loan details", e);
+        }
+        if (loan == null) {
+            throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
+        }
+        return List.of(loan);
+    }
+
+    @Inject
   MainTransactionService mainTransactionService;
 
   @GET
@@ -37,5 +90,4 @@ public class MainResource {
       return List.of(SystemDateResponseDTO.error(e.toString()));
     }
   }
-  
 }
