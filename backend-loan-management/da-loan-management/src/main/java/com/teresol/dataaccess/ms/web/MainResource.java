@@ -32,49 +32,44 @@ import jakarta.validation.Valid;
 @Path("/data-access")
 public class MainResource {
 
-    @Inject
-    LoanModifyService loanModifyService;
+  @Inject
+  LoanModifyService loanModifyService;
 
-    @Inject
-    Logger logger;
+  @Inject
+  Logger logger;
 
-    @GET
-    @Path("/loan-modify/get")
-    @Produces(MediaType.APPLICATION_JSON)
-    @Blocking
-    @Operation(summary = "Retrieve loan details for loan modification")
-    @APIResponse(
-            responseCode = "200",
-            description = "Loan details",
-            content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON,
-                    schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
-    @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
-    @APIResponse(responseCode = "404", description = "Loan was not found")
-    @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
-    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
-            @Valid @BeanParam LoanModifyGetRequestDTO request) {
-        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
-        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
-        if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
-            throw new BadRequestException("loan_no and loan_year must each contain four digits");
-        }
-
-        LoanModifyGetResponseDTO loan;
-        try {
-            short year = Short.parseShort(loanYear);
-            loan = loanModifyService.getLoanModifyInfo(loanNo, year);
-        } catch (SQLException e) {
-            logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
-            throw new InternalServerErrorException("Unable to retrieve loan details", e);
-        }
-        if (loan == null) {
-            throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
-        }
-        return List.of(loan);
+  @GET
+  @Path("/loan-modify/get")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Blocking
+  @Operation(summary = "Retrieve loan details for loan modification")
+  @APIResponse(responseCode = "200", description = "Loan details", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
+  @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
+  @APIResponse(responseCode = "404", description = "Loan was not found")
+  @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
+  public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
+      @Valid @BeanParam LoanModifyGetRequestDTO request) {
+    String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+    String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+    if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
+      throw new BadRequestException("loan_no and loan_year must each contain four digits");
     }
 
-    @Inject
+    LoanModifyGetResponseDTO loan;
+    try {
+      short year = Short.parseShort(loanYear);
+      loan = loanModifyService.getLoanModifyInfo(loanNo, year);
+    } catch (SQLException e) {
+      logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
+      throw new InternalServerErrorException("Unable to retrieve loan details", e);
+    }
+    if (loan == null) {
+      throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
+    }
+    return List.of(loan);
+  }
+
+  @Inject
   SetDateService mainTransactionService;
 
   @GET
@@ -86,8 +81,8 @@ public class MainResource {
       return mainTransactionService.getSystemDate(requestDTO);
     } catch (Exception e) {
       logger.error("Exception in da_getSystemDate", e);
-      // return List.of(SystemDateResponseDTO.error("Unable to fetch system date"));
-      return List.of(SystemDateResponseDTO.error(e.toString()));
+      return List.of(SystemDateResponseDTO.error("Unable to fetch system date"));
+      // return List.of(SystemDateResponseDTO.error(e.toString()));
     }
   }
 }

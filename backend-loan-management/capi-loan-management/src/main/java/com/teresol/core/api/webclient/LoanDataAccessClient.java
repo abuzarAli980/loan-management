@@ -14,7 +14,7 @@ import jakarta.ws.rs.BeanParam;
 @Path("/loan-modify")
 public interface LoanDataAccessClient {
 
-    @GET
+    @GET 
     @Path("/get")
     @Produces(MediaType.APPLICATION_JSON)
     Response getLoanModifyInfo(@BeanParam LoanModifyGetRequestDTO request);

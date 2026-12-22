@@ -1,20 +1,19 @@
 package com.teresol.core.api.web;
 
-import com.teresol.core.api.services.MainService;
 import com.teresol.core.api.dto.LoanModifyGetRequestDTO;
 import com.teresol.core.api.dto.LoanModifyGetResponseDTO;
+import com.teresol.core.api.dto.SystemDateRequestDTO;
+import com.teresol.core.api.dto.SystemDateResponseDTO;
 import com.teresol.core.api.services.LoanModifyService;
+import com.teresol.core.api.services.SetDateService;
 
 import java.util.List;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
@@ -26,10 +25,10 @@ import org.jboss.logging.Logger;
 public class MainResource {
 
     @Inject
-    MainService mainService;
+    LoanModifyService loanModifyService;
 
     @Inject
-    LoanModifyService loanModifyService;
+    SetDateService setDateService;
 
     @Inject
     Logger logger;
@@ -46,5 +45,16 @@ public class MainResource {
             @BeanParam LoanModifyGetRequestDTO loanModifyGetRequestDTO) {
         logger.info("Inside getLoanModifyInfo: " + loanModifyGetRequestDTO);
         return loanModifyService.getLoanModifyInfo(loanModifyGetRequestDTO);
+    }
+
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/getSystemDate")
+    @Operation(summary = "Get the system date for a branch")
+    @APIResponse(responseCode = "200", description = "System date", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = SystemDateResponseDTO.class)))
+    @APIResponse(responseCode = "400", description = "Branch code is invalid")
+    public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
+        logger.info("Inside getSystemDate, branchCode: " + requestDTO.getBranchCode());
+        return setDateService.getSystemDate(requestDTO);
     }
 }
