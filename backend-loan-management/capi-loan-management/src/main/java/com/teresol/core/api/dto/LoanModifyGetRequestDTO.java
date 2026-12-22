@@ -1,0 +1,33 @@
+package com.teresol.core.api.dto;
+
+import jakarta.ws.rs.QueryParam;
+
+public class LoanModifyGetRequestDTO {
+
+    @QueryParam("loan_no")
+    private String loanNo;
+
+    @QueryParam("loan_year")
+    private String loanYear;
+
+    public String getLoanNo() {
+        return loanNo;
+    }
+
+    public void setLoanNo(String loanNo) {
+        this.loanNo = loanNo;
+    }
+
+    public String getLoanYear() {
+        return loanYear;
+    }
+
+    public void setLoanYear(String loanYear) {
+        this.loanYear = loanYear;
+    }
+
+    @Override
+    public String toString() {
+        return "LoanModifyGetRequestDTO{loanNo='" + loanNo + "', loanYear='" + loanYear + "'}";
+    }
+}
