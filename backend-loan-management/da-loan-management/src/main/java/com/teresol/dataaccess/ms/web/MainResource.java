@@ -1,9 +1,11 @@
 package com.teresol.dataaccess.ms.web;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
 import com.teresol.dataaccess.ms.dto.*;
+import com.teresol.dataaccess.ms.services.LimitAssignService;
 import com.teresol.dataaccess.ms.services.LoanModifyService;
 import com.teresol.dataaccess.ms.services.SetDateService;
 import com.teresol.dataaccess.ms.services.AuthService;
@@ -40,6 +42,9 @@ public class MainResource {
 
   @Inject
   SetDateService setDateService;
+
+  @Inject
+  LimitAssignService limitAssignService;
 
   @Inject
   Logger logger;
@@ -120,6 +125,69 @@ public class MainResource {
       }
       return reply(500, "Unable to update system date");
     }
+  }
+
+  @GET
+  @Path("/da_getLimit")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Operation(summary = "Get the assigned limit of a customer account")
+  public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
+    if (!isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
+        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
+        || !isDigits(request.getCheckDigit())) {
+      return Response.status(400)
+          .entity(new LimitAssignResponseDTO(
+              "branchCode, accountType, customerNo, runNumber and checkDigit are required digits"))
+          .build();
+    }
+    try {
+      return Response.ok(limitAssignService.getLimit(request)).build();
+    } catch (SQLException e) {
+      logger.error("Exception in da_getLimit", e);
+      return Response.serverError()
+          .entity(new LimitAssignResponseDTO("Unable to fetch limit"))
+          .build();
+    }
+  }
+
+  @PUT
+  @Path("/da_updateLimit")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  @Operation(summary = "Update the limit amount of a customer account")
+  public Response updateLimit(UpdateLimitRequestDTO request) {
+    if (request == null
+        || !isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
+        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
+        || !isDigits(request.getCheckDigit())) {
+      return limitReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+    }
+    BigDecimal amount = request.getLimitAmount();
+    if (amount == null || amount.signum() <= 0
+        || amount.stripTrailingZeros().scale() > 2
+        || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
+      return limitReply(400, "limitAmount must be above 0, with at most 12 digits and 2 decimals");
+    }
+    try {
+      limitAssignService.updateLimit(request);
+      return limitReply(200, "Limit updated successfully");
+    } catch (LimitAssignService.LimitException e) {
+      return limitReply(e.getStatus(), e.getMessage());
+    } catch (SQLException e) {
+      logger.error("Exception in da_updateLimit", e);
+      return limitReply(500, "Unable to update limit");
+    }
+  }
+
+  private Response limitReply(int status, String message) {
+    return Response.status(status)
+        .entity(new UpdateLimitResponseDTO(message))
+        .type(MediaType.APPLICATION_JSON)
+        .build();
+  }
+
+  private boolean isDigits(String value) {
+    return value != null && value.matches("[0-9]{1,10}");
   }
 
   private Response reply(int status, String message) {
