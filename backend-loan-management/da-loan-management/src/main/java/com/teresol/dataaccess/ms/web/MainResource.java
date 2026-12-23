@@ -5,72 +5,129 @@ import java.util.List;
 
 import com.teresol.dataaccess.ms.dto.*;
 import com.teresol.dataaccess.ms.services.LoanModifyService;
+import com.teresol.dataaccess.ms.services.SetDateService;
 import com.teresol.dataaccess.ms.services.AuthService;
 import com.teresol.dataaccess.ms.util.Utility;
 import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
 
 import io.smallrye.common.annotation.Blocking;
+
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BeanParam;
-import jakarta.ws.rs.GET;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.jboss.logging.Logger;
-import jakarta.validation.Valid;
 
 @Path("/data-access")
 public class MainResource {
 
-    @Inject
-    LoanModifyService loanModifyService;
+  @Inject
+  LoanModifyService loanModifyService;
 
-    @Inject
-    Logger logger;
+  @Inject
+  SetDateService setDateService;
 
-    @GET
-    @Path("/loan-modify/get")
-    @Produces(MediaType.APPLICATION_JSON)
-    @Blocking
-    @Operation(summary = "Retrieve loan details for loan modification")
-    @APIResponse(
-            responseCode = "200",
-            description = "Loan details",
-            content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON,
-                    schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
-    @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
-    @APIResponse(responseCode = "404", description = "Loan was not found")
-    @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
-    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
-            @Valid @BeanParam LoanModifyGetRequestDTO request) {
-        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
-        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
-        if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
-            throw new BadRequestException("loan_no and loan_year must each contain four digits");
-        }
+  @Inject
+  Logger logger;
 
-        LoanModifyGetResponseDTO loan;
-        try {
-            short year = Short.parseShort(loanYear);
-            loan = loanModifyService.getLoanModifyInfo(loanNo, year);
-        } catch (SQLException e) {
-            logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
-            throw new InternalServerErrorException("Unable to retrieve loan details", e);
-        }
-        if (loan == null) {
-            throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
-        }
-        return List.of(loan);
+  @GET
+  @Path("/loan-modify/get")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Blocking
+  @Operation(summary = "Retrieve loan details for loan modification")
+  @APIResponse(responseCode = "200", description = "Loan details", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
+  @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
+  @APIResponse(responseCode = "404", description = "Loan was not found")
+  @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
+  public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
+      @Valid @BeanParam LoanModifyGetRequestDTO request) {
+    String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+    String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+    if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
+      throw new BadRequestException("loan_no and loan_year must each contain four digits");
     }
+
+    LoanModifyGetResponseDTO loan;
+    try {
+      short year = Short.parseShort(loanYear);
+      loan = loanModifyService.getLoanModifyInfo(loanNo, year);
+    } catch (SQLException e) {
+      logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
+      throw new InternalServerErrorException("Unable to retrieve loan details", e);
+    }
+    if (loan == null) {
+      throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
+    }
+    return List.of(loan);
+  }
+
+  @GET
+  @Path("/da_getSystemDate")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
+    try {
+      logger.info("Request on da_getSystemDate, branchCode: " + requestDTO.getBranchCode());
+      return setDateService.getSystemDate(requestDTO);
+    } catch (Exception e) {
+      logger.error("Exception in da_getSystemDate", e);
+      return List.of(SystemDateResponseDTO.error("Unable to fetch system date"));
+    }
+  }
+
+  @PUT
+  @Path("/da_updateSystemDate")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  @Operation(summary = "Update the system date for a branch")
+  public Response updateSystemDate(UpdateDateRequestDTO request) {
+    if (request == null
+        || request.getBranchCode() == null || !request.getBranchCode().matches("[A-Za-z0-9]{1,4}")
+        || request.getUpdatedBy() == null || request.getUpdatedBy().isBlank()
+        || request.getUpdatedBy().length() > 30
+        || request.getTodayDate() == null || request.getNextDate() == null
+        || request.getYesterdayDate() == null) {
+      return reply(400, "branchCode, todayDate, nextDate, yesterdayDate and updatedBy are required and must be valid");
+    }
+    if (!request.getYesterdayDate().isBefore(request.getTodayDate())
+        || !request.getNextDate().isAfter(request.getTodayDate())) {
+      return reply(400, "Dates must be in order: yesterdayDate < todayDate < nextDate");
+    }
+
+    try {
+      if (setDateService.updateSystemDate(request) == 0) {
+        return reply(404, "No system date found for this branch");
+      }
+      return reply(200, "System date updated successfully");
+    } catch (SQLException e) {
+      logger.error("Exception in da_updateSystemDate", e);
+      // -530 is a foreign key violation: updatedBy is not in app_user
+      if (e.getErrorCode() == -530) {
+        return reply(400, "updatedBy is not a known user");
+      }
+      return reply(500, "Unable to update system date");
+    }
+  }
+
+  private Response reply(int status, String message) {
+    return Response.status(status)
+        .entity(new UpdateDateResponseDTO(message))
+        .type(MediaType.APPLICATION_JSON)
+        .build();
+  }
 
     @Inject
     AuthService authService;

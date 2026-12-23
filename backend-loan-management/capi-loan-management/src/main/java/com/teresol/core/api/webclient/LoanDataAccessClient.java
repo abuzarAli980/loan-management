@@ -17,7 +17,7 @@ import jakarta.ws.rs.BeanParam;
 @RegisterRestClient(configKey = "data-access")
 public interface LoanDataAccessClient {
 
-    @GET
+    @GET 
     @Path("/get")
     @Produces(MediaType.APPLICATION_JSON)
     Response getLoanModifyInfo(@BeanParam LoanModifyGetRequestDTO request);

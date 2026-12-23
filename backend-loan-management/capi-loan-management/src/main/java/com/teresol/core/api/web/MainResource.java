@@ -2,16 +2,23 @@ package com.teresol.core.api.web;
 
 import com.teresol.core.api.dto.LoanModifyGetRequestDTO;
 import com.teresol.core.api.dto.LoanModifyGetResponseDTO;
+import com.teresol.core.api.dto.SystemDateRequestDTO;
+import com.teresol.core.api.dto.SystemDateResponseDTO;
 import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
 import com.teresol.core.api.services.AuthService;
 import com.teresol.core.api.services.LoanModifyService;
+import com.teresol.core.api.services.SetDateService;
+import com.teresol.core.api.dto.UpdateDateRequestDTO;
 
 import java.util.List;
 import jakarta.inject.Inject;
-import jakarta.validation.Valid;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.core.Response;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -29,7 +36,7 @@ public class MainResource {
     //MainService mainService;
 
     @Inject
-    LoanModifyService loanModifyService;
+    SetDateService setDateService;
 
     @Inject
     Logger logger;
@@ -38,14 +45,7 @@ public class MainResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/getLoansInfo-LoanModify")
     @Operation(summary = "Get loan information for loan modification")
-    @APIResponse(
-            responseCode = "200",
-            description = "Loan details",
-            content = @Content(
-                    mediaType = MediaType.APPLICATION_JSON,
-                    schema = @Schema(
-                            type = SchemaType.ARRAY,
-                            implementation = LoanModifyGetResponseDTO.class)))
+    @APIResponse(responseCode = "200", description = "Loan details", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
     @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
     @APIResponse(responseCode = "404", description = "Loan was not found")
     @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
@@ -93,5 +93,25 @@ public class MainResource {
         }
         throw new BadRequestException("Invalid request parameters");
     }
-}
 
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/getSystemDate")
+    @Operation(summary = "Get the system date for a branch")
+    @APIResponse(responseCode = "200", description = "System date", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = SystemDateResponseDTO.class)))
+    @APIResponse(responseCode = "400", description = "Branch code is invalid")
+    public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
+        logger.info("Inside getSystemDate, branchCode: " + requestDTO.getBranchCode());
+        return setDateService.getSystemDate(requestDTO);
+    }
+
+    @PUT
+    @Path("/updateSystemDate")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update the system date for a branch")
+    public Response updateSystemDate(UpdateDateRequestDTO request) {
+        logger.info("Inside updateSystemDate");
+        return setDateService.updateSystemDate(request);
+    }
+}
