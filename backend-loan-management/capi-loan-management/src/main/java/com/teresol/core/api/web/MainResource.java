@@ -6,11 +6,15 @@ import com.teresol.core.api.dto.SystemDateRequestDTO;
 import com.teresol.core.api.dto.SystemDateResponseDTO;
 import com.teresol.core.api.services.LoanModifyService;
 import com.teresol.core.api.services.SetDateService;
+import com.teresol.core.api.dto.UpdateDateRequestDTO;
 
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -56,5 +60,15 @@ public class MainResource {
     public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
         logger.info("Inside getSystemDate, branchCode: " + requestDTO.getBranchCode());
         return setDateService.getSystemDate(requestDTO);
+    }
+
+    @PUT
+    @Path("/updateSystemDate")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update the system date for a branch")
+    public Response updateSystemDate(UpdateDateRequestDTO request) {
+        logger.info("Inside updateSystemDate");
+        return setDateService.updateSystemDate(request);
     }
 }

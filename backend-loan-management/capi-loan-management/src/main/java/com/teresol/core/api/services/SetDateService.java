@@ -2,6 +2,7 @@ package com.teresol.core.api.services;
 
 import com.teresol.core.api.dto.SystemDateRequestDTO;
 import com.teresol.core.api.dto.SystemDateResponseDTO;
+import com.teresol.core.api.dto.UpdateDateRequestDTO;
 import com.teresol.core.api.webclient.SetDateDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -50,6 +51,19 @@ public class SetDateService {
                 errorResponse.type(mediaType);
             }
             throw new WebApplicationException(errorResponse.build());
+        }
+    }
+
+    // Update: passes the data access status and body back to the caller
+    public Response updateSystemDate(UpdateDateRequestDTO request) {
+        try (Response response = dataAccessClient.updateSystemDate(request)) {
+            Response.ResponseBuilder result = Response.status(response.getStatus());
+            if (response.hasEntity()) {
+                MediaType type = response.getMediaType();
+                result.entity(response.readEntity(byte[].class))
+                        .type(type == null ? MediaType.TEXT_PLAIN_TYPE : type);
+            }
+            return result.build();
         }
     }
 }
