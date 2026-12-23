@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.teresol.dataaccess.ms.dto.*;
 import com.teresol.dataaccess.ms.services.LimitAssignService;
+import com.teresol.dataaccess.ms.services.LoanBookService;
 import com.teresol.dataaccess.ms.services.LoanModifyService;
 import com.teresol.dataaccess.ms.services.SetDateService;
 
@@ -42,6 +43,9 @@ public class MainResource {
 
   @Inject
   LimitAssignService limitAssignService;
+
+  @Inject
+  LoanBookService loanBookService;
 
   @Inject
   Logger logger;
@@ -181,6 +185,66 @@ public class MainResource {
         .entity(new UpdateLimitResponseDTO(message))
         .type(MediaType.APPLICATION_JSON)
         .build();
+  }
+
+  @GET
+  @Path("/da_getAccountTitle")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+    if (!isValidAccount(request)) {
+      return loanBookReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+    }
+    try {
+      AccountTitleResponseDTO result = loanBookService.getAccountTitle(request);
+      return result == null
+          ? loanBookReply(404, "Account number does not exist")
+          : Response.ok(result).build();
+    } catch (SQLException e) {
+      logger.error("Exception in da_getAccountTitle", e);
+      return loanBookReply(500, "Unable to fetch data");
+    }
+  }
+
+  @GET
+  @Path("/da_getLimitsInfo")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+    if (!isValidAccount(request)) {
+      return loanBookReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+    }
+    try {
+      LimitsInfoResponseDTO result = loanBookService.getLimitsInfo(request);
+      return result == null
+          ? loanBookReply(404, "No active limit found for this account")
+          : Response.ok(result).build();
+    } catch (SQLException e) {
+      logger.error("Exception in da_getLimitsInfo", e);
+      return loanBookReply(500, "Unable to fetch data");
+    }
+  }
+
+  @GET
+  @Path("/da_getAllBaseRate")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response getAllBaseRate() {
+    try {
+      return Response.ok(loanBookService.getAllBaseRate()).build();
+    } catch (SQLException e) {
+      logger.error("Exception in da_getAllBaseRate", e);
+      return loanBookReply(500, "Unable to fetch base rates");
+    }
+  }
+
+  private boolean isValidAccount(LoanBookRequestDTO request) {
+    return isDigits(request.getBranchCode()) && isDigits(request.getAccountType())
+        && isDigits(request.getCustomerNo()) && isDigits(request.getRunNumber())
+        && isDigits(request.getCheckDigit());
+  }
+
+  private Response loanBookReply(int status, String message) {
+    LoanBookMessageDTO body = new LoanBookMessageDTO();
+    body.setMessage(message);
+    return Response.status(status).entity(body).type(MediaType.APPLICATION_JSON).build();
   }
 
   private boolean isDigits(String value) {

@@ -11,6 +11,8 @@ import com.teresol.core.api.dto.UpdateDateRequestDTO;
 import com.teresol.core.api.dto.LimitAssignRequestDTO;
 import com.teresol.core.api.services.LimitAssignService;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
+import com.teresol.core.api.dto.LoanBookRequestDTO;
+import com.teresol.core.api.services.LoanBookService;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
@@ -39,6 +41,9 @@ public class MainResource {
 
     @Inject
     LimitAssignService limitAssignService;
+
+    @Inject
+    LoanBookService loanBookService;
 
     @Inject
     Logger logger;
@@ -95,5 +100,29 @@ public class MainResource {
     public Response updateLimit(UpdateLimitRequestDTO request) {
         logger.info("Inside updateLimit");
         return limitAssignService.updateLimit(request);
+    }
+
+    @GET
+    @Path("/getAccountTitle")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+        logger.info("Inside getAccountTitle");
+        return loanBookService.getAccountTitle(request);
+    }
+
+    @GET
+    @Path("/getLimitsInfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+        logger.info("Inside getLimitsInfo");
+        return loanBookService.getLimitsInfo(request);
+    }
+
+    @GET
+    @Path("/getAllBaseRate")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAllBaseRate() {
+        logger.info("Inside getAllBaseRate");
+        return loanBookService.getAllBaseRate();
     }
 }
