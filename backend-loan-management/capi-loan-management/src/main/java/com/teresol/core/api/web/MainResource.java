@@ -45,6 +45,9 @@ public class MainResource {
     LimitAssignService limitAssignService;
 
     @Inject
+    LoanModifyService loanModifyService;
+
+    @Inject
     Logger logger;
 
     @GET
