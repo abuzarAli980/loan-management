@@ -5,6 +5,9 @@ import java.util.List;
 
 import com.teresol.dataaccess.ms.dto.*;
 import com.teresol.dataaccess.ms.services.LoanModifyService;
+import com.teresol.dataaccess.ms.services.AuthService;
+import com.teresol.dataaccess.ms.util.Utility;
+import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
 
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
@@ -68,4 +71,55 @@ public class MainResource {
         }
         return List.of(loan);
     }
+
+    @Inject
+    AuthService authService;
+
+    @Inject
+    Utility utility;
+
+    @GET
+    @Path("/da_getLoanList")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanListResDto> getLoanList(
+            @Valid @BeanParam LoanListReqDto request) {
+        try {
+            return authService.getLoanList(request);
+        } catch (Exception e) {
+            logger.error("Failed to retrieve Loan List", e);
+            LoanListResDto error = new LoanListResDto();
+            error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            return java.util.Collections.singletonList(error);
+        }
+    }
+
+    @GET
+    @Path("/da_getGlAccounts")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<GlAccountResDto> getGlAccounts(
+            @Valid @BeanParam GlAccountReqDto request) {
+        try {
+            return authService.getGlAccounts(request);
+        } catch (Exception e) {
+            logger.error("Failed to retrieve GL Accounts", e);
+            GlAccountResDto error = new GlAccountResDto();
+            return java.util.Collections.singletonList(error);
+        }
+    }
+
+    @GET
+    @Path("/da_getLoanInfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanInfoResDto> getLoanInfo(
+            @Valid @BeanParam LoanInfoReqDto request) {
+        try {
+            return authService.getLoanInfo(request);
+        } catch (Exception e) {
+            logger.error("Failed to retrieve Loan Info", e);
+            LoanInfoResDto error = new LoanInfoResDto();
+            error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            return java.util.Collections.singletonList(error);
+        }
+    }
+
 }
