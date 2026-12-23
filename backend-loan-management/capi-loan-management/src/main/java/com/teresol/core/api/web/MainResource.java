@@ -4,6 +4,8 @@ import com.teresol.core.api.dto.LoanModifyGetRequestDTO;
 import com.teresol.core.api.dto.LoanModifyGetResponseDTO;
 import com.teresol.core.api.dto.SystemDateRequestDTO;
 import com.teresol.core.api.dto.SystemDateResponseDTO;
+import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
+import com.teresol.core.api.services.AuthService;
 import com.teresol.core.api.services.LoanModifyService;
 import com.teresol.core.api.services.SetDateService;
 import com.teresol.core.api.dto.UpdateDateRequestDTO;
@@ -15,6 +17,8 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.core.Response;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -28,8 +32,8 @@ import org.jboss.logging.Logger;
 @Path("/capi")
 public class MainResource {
 
-    @Inject
-    LoanModifyService loanModifyService;
+    //@Inject
+    //MainService mainService;
 
     @Inject
     SetDateService setDateService;
@@ -49,6 +53,45 @@ public class MainResource {
             @BeanParam LoanModifyGetRequestDTO loanModifyGetRequestDTO) {
         logger.info("Inside getLoanModifyInfo: " + loanModifyGetRequestDTO);
         return loanModifyService.getLoanModifyInfo(loanModifyGetRequestDTO);
+    }
+
+    @Inject
+    AuthService authService;
+
+    @GET
+    @Path("/auth_getLoanList")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanListResDto> getLoanList(@BeanParam @Valid LoanListReqDto request) {
+        if (request.getLoanOption() != null) {
+            return authService.getLoanList(request);
+        }
+        if (request.getAuthStatus() != null) {
+            return authService.getLoanList(request);
+        }
+        throw new BadRequestException("Invalid request parameters");
+    }
+
+    @GET
+    @Path("/auth_getGlAccounts")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<GlAccountResDto> getGlAccounts(@BeanParam @Valid GlAccountReqDto request) {
+        if (request.getBranchCode() != null) {
+            return authService.getGlAccounts(request);
+        }
+        throw new BadRequestException("Invalid request parameters");
+    }
+
+    @GET
+    @Path("/auth_getLoanInfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanInfoResDto> getLoanInfo(@BeanParam @Valid LoanInfoReqDto request) {
+        if (request.getLoanNo() != null) {
+            return authService.getLoanInfo(request);
+        }
+        if (request.getLoanYear() != null) {
+            return authService.getLoanInfo(request);
+        }
+        throw new BadRequestException("Invalid request parameters");
     }
 
     @GET
