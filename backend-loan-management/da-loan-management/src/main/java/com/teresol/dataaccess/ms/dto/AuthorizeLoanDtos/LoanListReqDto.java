@@ -1,4 +1,4 @@
-package com.teresol.dataaccess.ms.dto;
+package com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.QueryParam;

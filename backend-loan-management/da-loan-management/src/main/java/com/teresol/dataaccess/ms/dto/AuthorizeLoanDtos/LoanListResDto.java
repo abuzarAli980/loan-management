@@ -1,53 +1,55 @@
-package com.teresol.dataaccess.ms.dto;
+package com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos;
+
+import java.math.BigDecimal;
 
 import com.teresol.dataaccess.ms.util.Table;
 
 public class LoanListResDto {
     @Table(column = "loan_no")
-    private Integer loanNo;
+    private String loanNo;
 
     @Table(column = "loan_year")
-    private Integer loanYear;
+    private String loanYear;
 
     @Table(column = "account_title")
     private String accountTitle;
 
     @Table(column = "account_type")
-    private Integer accountType;
+    private String accountType;
 
     @Table(column = "customer_no")
-    private Integer customerNo;
+    private String customerNo;
 
     @Table(column = "run_number")
-    private Integer runNumber;
+    private String runNumber;
 
     @Table(column = "check_digit")
-    private Integer checkDigit;
+    private String checkDigit;
 
     @Table(column = "currency")
     private String currency;
 
     @Table(column = "deal_amount")
-    private String dealAmount;
+    private BigDecimal dealAmount;
 
     @Table(column = "auth_status")
     private String authStatus;
 
     private String errorMessage;
 
-    public Integer getLoanNo() {
+    public String getLoanNo() {
         return loanNo;
     }
 
-    public void setLoanNo(Integer loanNo) {
+    public void setLoanNo(String loanNo) {
         this.loanNo = loanNo;
     }
 
-    public Integer getLoanYear() {
+    public String getLoanYear() {
         return loanYear;
     }
 
-    public void setLoanYear(Integer loanYear) {
+    public void setLoanYear(String loanYear) {
         this.loanYear = loanYear;
     }
 
@@ -59,35 +61,35 @@ public class LoanListResDto {
         this.accountTitle = accountTitle;
     }
 
-    public Integer getAccountType() {
+    public String getAccountType() {
         return accountType;
     }
 
-    public void setAccountType(Integer accountType) {
+    public void setAccountType(String accountType) {
         this.accountType = accountType;
     }
 
-    public Integer getCustomerNo() {
+    public String getCustomerNo() {
         return customerNo;
     }
 
-    public void setCustomerNo(Integer customerNo) {
+    public void setCustomerNo(String customerNo) {
         this.customerNo = customerNo;
     }
 
-    public Integer getRunNumber() {
+    public String getRunNumber() {
         return runNumber;
     }
 
-    public void setRunNumber(Integer runNumber) {
+    public void setRunNumber(String runNumber) {
         this.runNumber = runNumber;
     }
 
-    public Integer getCheckDigit() {
+    public String getCheckDigit() {
         return checkDigit;
     }
 
-    public void setCheckDigit(Integer checkDigit) {
+    public void setCheckDigit(String checkDigit) {
         this.checkDigit = checkDigit;
     }
 
@@ -99,11 +101,11 @@ public class LoanListResDto {
         this.currency = currency;
     }
 
-    public String getDealAmount() {
+    public BigDecimal getDealAmount() {
         return dealAmount;
     }
 
-    public void setDealAmount(String dealAmount) {
+    public void setDealAmount(BigDecimal dealAmount) {
         this.dealAmount = dealAmount;
     }
 
