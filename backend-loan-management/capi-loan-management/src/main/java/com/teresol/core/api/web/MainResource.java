@@ -10,6 +10,7 @@ import com.teresol.core.api.dto.UpdateDateRequestDTO;
 
 import com.teresol.core.api.dto.LimitAssignRequestDTO;
 import com.teresol.core.api.services.LimitAssignService;
+import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
@@ -84,5 +85,15 @@ public class MainResource {
     public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
         logger.info("Inside getLimit");
         return limitAssignService.getLimit(request);
+    }
+
+    @PUT
+    @Path("/updateLimit")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update the limit amount of a customer account")
+    public Response updateLimit(UpdateLimitRequestDTO request) {
+        logger.info("Inside updateLimit");
+        return limitAssignService.updateLimit(request);
     }
 }

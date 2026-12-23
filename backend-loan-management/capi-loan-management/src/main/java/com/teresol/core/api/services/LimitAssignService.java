@@ -1,6 +1,7 @@
 package com.teresol.core.api.services;
 
 import com.teresol.core.api.dto.LimitAssignRequestDTO;
+import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 import com.teresol.core.api.webclient.LimitAssignDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -16,9 +17,19 @@ public class LimitAssignService {
     @RestClient
     LimitAssignDataAccessClient dataAccessClient;
 
-    // Read: passes the data access status and body back to the caller
+    // Read
     public Response getLimit(LimitAssignRequestDTO request) {
-        try (Response response = dataAccessClient.getLimit(request)) {
+        return forward(dataAccessClient.getLimit(request));
+    }
+
+    // Update
+    public Response updateLimit(UpdateLimitRequestDTO request) {
+        return forward(dataAccessClient.updateLimit(request));
+    }
+
+    // Passes the data access status and body back to the caller
+    private Response forward(Response dataAccessResponse) {
+        try (Response response = dataAccessResponse) {
             Response.ResponseBuilder result = Response.status(response.getStatus());
             if (response.hasEntity()) {
                 MediaType type = response.getMediaType();
