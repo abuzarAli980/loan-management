@@ -8,6 +8,8 @@ import com.teresol.core.api.services.LoanModifyService;
 import com.teresol.core.api.services.SetDateService;
 import com.teresol.core.api.dto.UpdateDateRequestDTO;
 
+import com.teresol.core.api.dto.LimitAssignRequestDTO;
+import com.teresol.core.api.services.LimitAssignService;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
@@ -33,6 +35,9 @@ public class MainResource {
 
     @Inject
     SetDateService setDateService;
+
+    @Inject
+    LimitAssignService limitAssignService;
 
     @Inject
     Logger logger;
@@ -70,5 +75,14 @@ public class MainResource {
     public Response updateSystemDate(UpdateDateRequestDTO request) {
         logger.info("Inside updateSystemDate");
         return setDateService.updateSystemDate(request);
+    }
+
+    @GET
+    @Path("/getLimit")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Get the assigned limit of a customer account")
+    public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
+        logger.info("Inside getLimit");
+        return limitAssignService.getLimit(request);
     }
 }

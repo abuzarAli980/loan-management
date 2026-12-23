@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 import com.teresol.dataaccess.ms.dto.*;
+import com.teresol.dataaccess.ms.services.LimitAssignService;
 import com.teresol.dataaccess.ms.services.LoanModifyService;
 import com.teresol.dataaccess.ms.services.SetDateService;
 
@@ -37,6 +38,9 @@ public class MainResource {
 
   @Inject
   SetDateService setDateService;
+
+  @Inject
+  LimitAssignService limitAssignService;
 
   @Inject
   Logger logger;
@@ -117,6 +121,33 @@ public class MainResource {
       }
       return reply(500, "Unable to update system date");
     }
+  }
+
+  @GET
+  @Path("/da_getLimit")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Operation(summary = "Get the assigned limit of a customer account")
+  public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
+    if (!isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
+        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
+        || !isDigits(request.getCheckDigit())) {
+      return Response.status(400)
+          .entity(new LimitAssignResponseDTO(
+              "branchCode, accountType, customerNo, runNumber and checkDigit are required digits"))
+          .build();
+    }
+    try {
+      return Response.ok(limitAssignService.getLimit(request)).build();
+    } catch (SQLException e) {
+      logger.error("Exception in da_getLimit", e);
+      return Response.serverError()
+          .entity(new LimitAssignResponseDTO("Unable to fetch limit"))
+          .build();
+    }
+  }
+
+  private boolean isDigits(String value) {
+    return value != null && value.matches("[0-9]{1,10}");
   }
 
   private Response reply(int status, String message) {
