@@ -3,6 +3,7 @@ package com.teresol.dataaccess.ms.services;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +13,7 @@ import com.teresol.dataaccess.ms.querystores.autorizeloan.AuthorizeLoan;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 
 @ApplicationScoped
 public class AuthService {
@@ -139,4 +141,147 @@ public class AuthService {
         return results;
     }
 
+    @Transactional(rollbackOn = Exception.class)
+    public AuthBookResDto authorizeBookLoan(AuthBookReqDto request) throws Exception {
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
+        }
+        if (request.getLoanNo() == null
+                || request.getLoanYear() == null
+                || request.getAuthBy() == null || request.getAuthBy().isBlank()
+                || request.getAuthAt() == null
+                || request.getNarration2() == null
+                || request.getBranchCode() == null
+                || request.getIden() == null
+                || request.getAccountType() == null
+                || request.getCustomerNo() == null
+                || request.getRunNumber() == null
+                || request.getCheckDigit() == null
+                || request.getLoanAmount() == null) {
+            throw new IllegalArgumentException(
+                    "loanNo, loanYear, authBy, authAt, narration2, branchCode, iden, accountType, customerNo, runNumber, checkDigit, and loanAmount are required");
+        }
+
+        try (Connection connection = datasources.getConnection()) {
+            int loanRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.updateLoanAccountSql())) {
+                statement.setString(1, request.getAuthBy());
+                        statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                        statement.setString(3, request.getLoanNo());
+                        statement.setString(4, request.getLoanYear());
+                loanRows = statement.executeUpdate();
+            }
+            if (loanRows != 1) {
+                throw new IllegalStateException("Expected one loan row to be updated");
+            }
+
+            int transactionRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.updateTransactionSql())) {
+                statement.setString(1, request.getAuthBy());
+                statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                statement.setString(3, request.getNarration2());
+                transactionRows = statement.executeUpdate();
+            }
+            if (transactionRows != 2) {
+                throw new IllegalStateException("Expected two transaction rows to be updated");
+            }
+
+            int glRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.updateGlAccountSql())) {
+                statement.setBigDecimal(1, request.getLoanAmount());
+                statement.setBigDecimal(2, request.getLoanAmount());
+                statement.setString(3, request.getBranchCode());
+                statement.setString(4, request.getIden());
+                glRows = statement.executeUpdate();
+            }
+            if (glRows != 1) {
+                throw new IllegalStateException("Expected one GL account row to be updated");
+            }
+
+            int accountRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.updateCusAccountSql())) {
+                statement.setBigDecimal(1, request.getLoanAmount());
+                statement.setBigDecimal(2, request.getLoanAmount());
+                statement.setString(3, request.getBranchCode());
+                statement.setString(4, request.getAccountType());
+                statement.setString(5, request.getCustomerNo());
+                statement.setString(6, request.getRunNumber());
+                statement.setString(7, request.getCheckDigit());
+                accountRows = statement.executeUpdate();
+            }
+            if (accountRows != 1) {
+                throw new IllegalStateException("Expected one customer account row to be updated");
+            }
+
+        }
+
+        AuthBookResDto response = new AuthBookResDto();
+        response.setLoanStatus("ACTIVE");
+        response.setAuthStatus("AUTHORIZED");
+        response.setStatus("AUTHORIZED");
+        response.setSuccess(true);
+        response.setMessage("Loan authorization completed successfully");
+        return response;
+    }
+
+    @Transactional(rollbackOn = Exception.class)
+    public AuthModifyResDto authorizeModifyLoan(AuthModifyReqDto request) throws Exception {
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
+        }
+        if (request.getLoanNo() == null || request.getLoanNo().isBlank()
+                || request.getLoanYear() == null || request.getLoanYear().isBlank()
+                || request.getNoOfDays() == null
+                || request.getDocumentRefNo() == null
+                || request.getRemarks() == null
+                || request.getAuthBy() == null || request.getAuthBy().isBlank()
+                || request.getAuthAt() == null) {
+            throw new IllegalArgumentException(
+                    "loanNo, loanYear, noOfDays, documentRefNo, remarks, authBy, and authAt are required");
+        }
+
+        try (Connection connection = datasources.getConnection()) {
+            int loanRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.updateLoanHistorySql())) {
+                statement.setString(1, request.getAuthBy());
+                statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                statement.setString(3, request.getLoanNo());
+                statement.setString(4, request.getLoanYear());
+                loanRows = statement.executeUpdate();
+            }
+            if (loanRows != 1) {
+                throw new IllegalStateException("Expected one loan row to be updated");
+            }
+
+            int historyRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.insertLoanHistorySql())) {
+                statement.setInt(1, request.getNoOfDays());
+                statement.setString(2, request.getDocumentRefNo());
+                statement.setString(3, request.getRemarks());
+                statement.setString(4, request.getAuthBy());
+                statement.setTimestamp(5, Timestamp.valueOf(request.getAuthAt()));
+                statement.setTimestamp(6, Timestamp.valueOf(request.getAuthAt()));
+                statement.setString(7, request.getLoanNo());
+                statement.setString(8, request.getLoanYear());
+                historyRows = statement.executeUpdate();
+            }
+            if (historyRows != 1) {
+                throw new IllegalStateException("Expected one loan history row to be inserted");
+            }
+        }
+
+        AuthModifyResDto response = new AuthModifyResDto();
+        response.setLoanStatus("ACTIVE");
+        response.setAuthStatus("AUTHORIZED");
+        response.setStatus("AUTHORIZED");
+        response.setSuccess(true);
+        response.setMessage("Loan modification authorization completed successfully");
+        return response;
+    }
 }

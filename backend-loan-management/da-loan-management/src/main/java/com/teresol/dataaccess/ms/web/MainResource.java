@@ -247,4 +247,23 @@ public class MainResource {
         }
     }
 
+    @PUT
+    @Path("/da_authorizeBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public AuthBookResDto authorizeBookLoan(
+            @Valid AuthBookReqDto request) throws Exception {
+        return authService.authorizeBookLoan(request);
+    }
+
+    @PUT
+    @Path("/da_authorizeModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public AuthModifyResDto authorizeModifyLoan(
+            @Valid AuthModifyReqDto request) throws Exception {
+        return authService.authorizeModifyLoan(request);
+    }
 }

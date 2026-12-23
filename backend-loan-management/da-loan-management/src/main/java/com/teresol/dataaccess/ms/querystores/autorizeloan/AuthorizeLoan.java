@@ -70,4 +70,76 @@ public class AuthorizeLoan {
            "  AND l.loan_year = ?";
     }
 
+    public String updateLoanAccountSql() {
+        return "UPDATE LM1.cm_loan " +
+               "SET loan_status = 'ACTIVE', auth_status = 'AUTHORIZED', " +
+               "auth_by = ?, auth_at = ? " +
+               "WHERE loan_no = ? AND loan_year = ? ";
+    }
+
+    public String updateTransactionSql() {
+        return "UPDATE LM1.transaction_table " +
+               "SET status = 'AUTHORIZED', auth_by = ?, auth_date = ? " +
+               "WHERE narration_2 = ?";
+    }
+
+    public String updateGlAccountSql() {
+        return "UPDATE LM1.gl_account " +
+               "SET shadow_debit = shadow_debit - ?, " +
+               "balance = balance - ? " +
+               "WHERE branch_code = ? AND iden = ? ";
+    }
+
+    public String updateCusAccountSql() {
+        return "UPDATE LM1.account " +
+               "SET shadow_credit = shadow_credit - ?, " +
+               "ledger_balance = ledger_balance + ? " +
+               "WHERE branch_code = ? " + 
+               "AND account_type = ? " +
+               "AND customer_no = ? " +
+               "AND run_number = ? " +
+               "AND check_digit = ?";
+    }
+
+    public String modifyLoanAccountSql() {
+        return "UPDATE LM1.cm_loan " +
+               "SET auth_status = 'AUTHORIZED', " +
+               "auth_by = ?, auth_at = ? " +
+               "WHERE loan_no = ? AND loan_year = ? ";
+    }
+
+    public String updateLoanHistorySql() {
+        return "UPDATE LM1.cm_loan " +
+               "SET loan_status = 'ACTIVE', auth_status = 'AUTHORIZED', " +
+               "auth_by = ?, auth_at = ? " +
+               "WHERE loan_no = ? AND loan_year = ? ";
+    }
+
+    public String insertLoanHistorySql() {
+        return "INSERT INTO LM1.cm_loan_history ( " +
+                "loan_no, loan_year, seq_no, no_of_days, document_ref_no, remarks, " +
+                "loan_option, loan_status, auth_status, created_by, created_at, " +
+                "auth_by, auth_at, logged_at " +
+                ") " +
+                "SELECT " +
+                "l.loan_no, " +
+                "l.loan_year, " +
+                "(SELECT COALESCE(MAX(h2.seq_no), 0) + 1 " +
+                "FROM LM1.cm_loan_history AS h2 " +
+                "WHERE h2.loan_no = l.loan_no " +
+                "AND h2.loan_year = l.loan_year), " +
+                "?, " +
+                "?, " +
+                "?, " +
+                "'MODIFY', " +
+                "'ACTIVE', " +
+                "'AUTHORIZED', " +
+                "l.created_by, " +
+                "l.created_at, " +
+                "?, " +
+                "?, " +
+                "? " +
+                "FROM LM1.cm_loan AS l " +
+                "WHERE l.loan_no = ? AND l.loan_year = ?";
+    }
 }
