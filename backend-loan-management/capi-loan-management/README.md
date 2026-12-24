@@ -14,6 +14,15 @@ You can run your application in dev mode that enables live coding using:
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
 
+## OpenAPI and Swagger UI
+
+When the application is running, view the API documentation at:
+
+- Swagger UI: <http://localhost:8081/q/swagger-ui>
+- OpenAPI document: <http://localhost:8081/q/openapi>
+
+The Swagger UI is included in packaged builds as well as dev mode.
+
 ## Packaging and running the application
 
 The application can be packaged using:
