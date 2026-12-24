@@ -1,5 +1,6 @@
 package com.teresol.core.api.services;
 
+import com.teresol.core.api.dto.BookLoanRequestDTO;
 import com.teresol.core.api.dto.LoanBookRequestDTO;
 import com.teresol.core.api.webclient.LoanBookDataAccessClient;
 
@@ -26,6 +27,10 @@ public class LoanBookService {
 
     public Response getAllBaseRate() {
         return forward(dataAccessClient.getAllBaseRate());
+    }
+
+    public Response bookLoan(BookLoanRequestDTO request) {
+        return forward(dataAccessClient.bookLoan(request));
     }
 
     // Passes the data access status and body back to the caller

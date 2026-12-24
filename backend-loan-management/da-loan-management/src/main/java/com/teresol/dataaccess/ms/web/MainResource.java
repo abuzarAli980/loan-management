@@ -20,6 +20,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -233,6 +234,76 @@ public class MainResource {
       logger.error("Exception in da_getAllBaseRate", e);
       return loanBookReply(500, "Unable to fetch base rates");
     }
+  }
+
+  @POST
+  @Path("/da_bookLoan")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  @Blocking
+  @Operation(summary = "Book a new loan")
+  public Response bookLoan(BookLoanRequestDTO request) {
+    String error = validateBookLoan(request);
+    if (error != null) {
+      return loanBookReply(400, error);
+    }
+    try {
+      return Response.status(201).entity(loanBookService.bookLoan(request)).build();
+    } catch (LoanBookService.BookLoanException e) {
+      return loanBookReply(e.getStatus(), e.getMessage());
+    } catch (SQLException e) {
+      logger.error("Exception in da_bookLoan", e);
+      // -911 and -913 are deadlock or lock timeout
+      if (e.getErrorCode() == -911 || e.getErrorCode() == -913) {
+        return loanBookReply(409, "Another transaction is in progress, please try again");
+      }
+      return loanBookReply(500, "Unable to book loan");
+    }
+  }
+
+  private String validateBookLoan(BookLoanRequestDTO r) {
+    if (r == null) {
+      return "Request body is required";
+    }
+    if (!matches(r.getBranchCode(), "[0-9]{4}") || !matches(r.getAccountType(), "[0-9]{4}")
+        || !matches(r.getCustomerNo(), "[0-9]{6}") || !matches(r.getRunNumber(), "[0-9]{2}")
+        || !matches(r.getCheckDigit(), "[0-9]")) {
+      return "branchCode (4), accountType (4), customerNo (6), runNumber (2) and checkDigit (1) must be digits";
+    }
+    if (isBlankOrLong(r.getUserId(), 30)) {
+      return "userId is required, at most 30 characters";
+    }
+    if (isBlankOrLong(r.getDocumentRefNo(), 12)) {
+      return "documentRefNo is required, at most 12 characters";
+    }
+    if (isBlankOrLong(r.getRemarks(), 250)) {
+      return "remarks is required, at most 250 characters";
+    }
+    BigDecimal amount = r.getDealAmount();
+    if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2
+        || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
+      return "dealAmount must be above 0, with at most 12 digits and 2 decimals";
+    }
+    if (r.getNoOfDays() == null || r.getNoOfDays() < 1 || r.getNoOfDays() > 999) {
+      return "noOfDays must be between 1 and 999";
+    }
+    if (isBlankOrLong(r.getBaseType(), 30)) {
+      return "baseType is required";
+    }
+    BigDecimal spread = r.getSpreadRate();
+    if (spread == null || spread.signum() < 0 || spread.stripTrailingZeros().scale() > 2
+        || spread.compareTo(new BigDecimal("99.99")) > 0) {
+      return "spreadRate must be between 0 and 99.99, with at most 2 decimals";
+    }
+    return null;
+  }
+
+  private boolean matches(String value, String regex) {
+    return value != null && value.matches(regex);
+  }
+
+  private boolean isBlankOrLong(String value, int max) {
+    return value == null || value.isBlank() || value.length() > max;
   }
 
   private boolean isValidAccount(LoanBookRequestDTO request) {

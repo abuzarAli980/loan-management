@@ -13,12 +13,14 @@ import com.teresol.core.api.services.LimitAssignService;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 import com.teresol.core.api.dto.LoanBookRequestDTO;
 import com.teresol.core.api.services.LoanBookService;
+import com.teresol.core.api.dto.BookLoanRequestDTO;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -124,5 +126,15 @@ public class MainResource {
     public Response getAllBaseRate() {
         logger.info("Inside getAllBaseRate");
         return loanBookService.getAllBaseRate();
+    }
+
+    @POST
+    @Path("/bookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Book a new loan")
+    public Response bookLoan(BookLoanRequestDTO request) {
+        logger.info("Inside bookLoan");
+        return loanBookService.bookLoan(request);
     }
 }
