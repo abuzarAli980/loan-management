@@ -1,6 +1,8 @@
 package com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos;
 
 import com.teresol.dataaccess.ms.util.Table;
+import com.teresol.dataaccess.ms.util.ResponseParam;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class GlAccountResDto {
     @Table(column = "iden")
@@ -21,6 +23,10 @@ public class GlAccountResDto {
     @Table(column = "check_digit")
     private String checkDigit;
 
+    private String errorMessage;
+
+    @ResponseParam(name = "mBoolean")
+    private boolean mBoolean;
 
     public String getIden() {
         return iden;
@@ -68,6 +74,23 @@ public class GlAccountResDto {
 
     public void setCheckDigit(String checkDigit) {
         this.checkDigit = checkDigit;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    @JsonProperty("mBoolean")
+    public boolean isMBoolean() {
+        return mBoolean;
+    }
+
+    public void setMBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 
 }

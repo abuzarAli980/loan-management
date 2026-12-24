@@ -214,6 +214,7 @@ public class MainResource {
             logger.error("Failed to retrieve Loan List", e);
             LoanListResDto error = new LoanListResDto();
             error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
@@ -228,6 +229,8 @@ public class MainResource {
         } catch (Exception e) {
             logger.error("Failed to retrieve GL Accounts", e);
             GlAccountResDto error = new GlAccountResDto();
+            error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
@@ -243,8 +246,91 @@ public class MainResource {
             logger.error("Failed to retrieve Loan Info", e);
             LoanInfoResDto error = new LoanInfoResDto();
             error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
 
+    @PUT
+    @Path("/da_authorizeBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response authorizeBookLoan(
+            @Valid AuthBookReqDto request) throws Exception {
+        return loanDecisionReply("authorize book loan", () -> authService.authorizeBookLoan(request));
+    }
+
+    @PUT
+    @Path("/da_authorizeModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response authorizeModifyLoan(
+            @Valid AuthModifyReqDto request) throws Exception {
+        return loanDecisionReply("authorize modify loan", () -> authService.authorizeModifyLoan(request));
+    }
+
+    @PUT
+    @Path("/da_authorizeCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response authorizeCancelLoan(
+            @Valid AuthCancelLoanReqDto request) throws Exception {
+        return loanDecisionReply("authorize cancel loan", () -> authService.authorizeCancelLoan(request));
+    }
+
+    @PUT
+    @Path("/da_rejectBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response rejectBookLoan(
+            @Valid RejectBookLoanReqDto request) throws Exception {
+        return loanDecisionReply("reject book loan", () -> authService.rejectBookLoan(request));
+    }
+
+    @PUT
+    @Path("/da_rejectModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response rejectModifyLoan(
+            @Valid RejectModifyLoanReqDto request) throws Exception {
+        return loanDecisionReply("reject modify loan", () -> authService.rejectModifyLoan(request));
+    }
+
+    @PUT
+    @Path("/da_rejectCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public Response rejectCancelLoan(
+            @Valid RejectCancelLoanReqDto request) throws Exception {
+        return loanDecisionReply("reject cancel loan", () -> authService.rejectCancelLoan(request));
+    }
+
+    private Response loanDecisionReply(String operation, LoanDecisionAction action) {
+        try {
+            return Response.ok(action.execute())
+                    .type(MediaType.APPLICATION_JSON)
+                    .build();
+        } catch (Exception e) {
+            logger.error("Failed to " + operation, e);
+            LoanDecisionResDto error = new LoanDecisionResDto();
+            error.setSuccess(false);
+            error.setMBoolean(true);
+            error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(error)
+                    .type(MediaType.APPLICATION_JSON)
+                    .build();
+        }
+    }
+
+    @FunctionalInterface
+    private interface LoanDecisionAction {
+        LoanDecisionResDto execute() throws Exception;
+    }
 }

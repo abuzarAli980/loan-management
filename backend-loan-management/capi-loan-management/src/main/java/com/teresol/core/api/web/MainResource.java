@@ -103,6 +103,54 @@ public class MainResource {
         throw new BadRequestException("Invalid request parameters");
     }
 
+    @PUT
+    @Path("/authorizeBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response authorizeBookLoan(@Valid AuthBookReqDto request) {
+        return authService.authorizeBookLoan(request);
+    }
+
+    @PUT
+    @Path("/authorizeModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response authorizeModifyLoan(@Valid AuthModifyReqDto request) {
+        return authService.authorizeModifyLoan(request);
+    }
+
+    @PUT
+    @Path("/authorizeCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response authorizeCancelLoan(@Valid AuthCancelLoanReqDto request) {
+        return authService.authorizeCancelLoan(request);
+    }
+
+    @PUT
+    @Path("/rejectBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response rejectBookLoan(@Valid RejectBookLoanReqDto request) {
+        return authService.rejectBookLoan(request);
+    }
+
+    @PUT
+    @Path("/rejectModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response rejectModifyLoan(@Valid RejectModifyLoanReqDto request) {
+        return authService.rejectModifyLoan(request);
+    }
+
+    @PUT
+    @Path("/rejectCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response rejectCancelLoan(@Valid RejectCancelLoanReqDto request) {
+        return authService.rejectCancelLoan(request);
+    }
+
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/getSystemDate")
