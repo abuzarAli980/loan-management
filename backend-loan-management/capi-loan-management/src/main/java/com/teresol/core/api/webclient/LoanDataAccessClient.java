@@ -4,7 +4,9 @@ import com.teresol.core.api.dto.LoanModifyGetRequestDTO;
 import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
 
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -36,4 +38,40 @@ public interface LoanDataAccessClient {
     @Path("/da_getLoanInfo")
     @Produces(MediaType.APPLICATION_JSON)
     List<LoanInfoResDto> getLoanInfo(@BeanParam LoanInfoReqDto request);
+
+    @PUT
+    @Path("/da_authorizeBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response authorizeBookLoan(AuthBookReqDto request);
+
+    @PUT
+    @Path("/da_authorizeModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response authorizeModifyLoan(AuthModifyReqDto request);
+
+    @PUT
+    @Path("/da_authorizeCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response authorizeCancelLoan(AuthCancelLoanReqDto request);
+
+    @PUT
+    @Path("/da_rejectBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response rejectBookLoan(RejectBookLoanReqDto request);
+
+    @PUT
+    @Path("/da_rejectModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response rejectModifyLoan(RejectModifyLoanReqDto request);
+
+    @PUT
+    @Path("/da_rejectCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    Response rejectCancelLoan(RejectCancelLoanReqDto request);
 }

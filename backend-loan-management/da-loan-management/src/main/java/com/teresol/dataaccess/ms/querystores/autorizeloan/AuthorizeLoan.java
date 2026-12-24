@@ -172,7 +172,8 @@ public class AuthorizeLoan {
 
     public String authorizeCancelLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET loan_status = 'CANCELLED', auth_status = 'AUTHORIZED' " +
+            "SET loan_status = 'CANCELLED', auth_status = 'AUTHORIZED', " +
+            "auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 
@@ -232,7 +233,7 @@ public class AuthorizeLoan {
     
     public String rejectBookLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED' " +
+            "SET auth_status = 'REJECTED', auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 
@@ -299,7 +300,7 @@ public class AuthorizeLoan {
     
     public String rejectModifyLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED' " +
+            "SET auth_status = 'REJECTED', auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 
@@ -335,7 +336,8 @@ public class AuthorizeLoan {
 
     public String rejectCancelLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET loan_status = 'ACTIVE', auth_status = 'REJECTED' " +
+            "SET loan_status = 'ACTIVE', auth_status = 'REJECTED', " +
+            "auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 

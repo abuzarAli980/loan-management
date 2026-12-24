@@ -487,8 +487,10 @@ public class AuthService {
 
     private int updateLoan(Connection connection, String sql, HistoryValues request) throws Exception {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, request.loanNo());
-            statement.setString(2, request.loanYear());
+            statement.setString(1, request.authBy());
+            statement.setTimestamp(2, Timestamp.valueOf(request.authAt()));
+            statement.setString(3, request.loanNo());
+            statement.setString(4, request.loanYear());
             return statement.executeUpdate();
         }
     }
