@@ -1,11 +1,18 @@
 package com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos;
 
-public class AuthModifyResDto {
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.teresol.dataaccess.ms.util.ResponseParam;
+
+public class LoanDecisionResDto {
     private String loanStatus;
     private String authStatus;
     private String status;
     private boolean success;
     private String message;
+    private String errorMessage;
+
+    @ResponseParam(name = "mBoolean")
+    private boolean mBoolean;
 
     public String getLoanStatus() {
         return loanStatus;
@@ -45,5 +52,22 @@ public class AuthModifyResDto {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    @JsonProperty("mBoolean")
+    public boolean isMBoolean() {
+        return mBoolean;
+    }
+
+    public void setMBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }
