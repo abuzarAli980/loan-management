@@ -88,13 +88,34 @@ const router = createRouter({
   routes,
 });
 
+const ROUTE_REQUIRED_RIGHT = {
+  CRM_SYS_UC0_SET_DATE: "SYSTEM:SET_DATE",
+  CRM_LM_UC1_ASSIGN_LIMIT: "LIMIT:ASSIGN",
+  CRM_LN_UC1_BOOK_LOAN: "LOAN:BOOK",
+  CRM_LN_UC2_MODIFY_LOAN: "LOAN:MODIFY",
+  CRM_LN_UC3_CANCEL_LOAN: "LOAN:CANCEL",
+  CRM_LN_UC4_INQUIRE_LOAN: "LOAN:INQUIRE",
+  CRM_AU_UC1_AUTH_BOOK: "LOAN:AUTH_BOOK",
+  CRM_AU_UC2_AUTH_MODIFY: "LOAN:AUTH_MODIFY",
+  CRM_AU_UC3_AUTH_CANCEL: "LOAN:AUTH_CANCEL",
+};
+
 router.beforeEach((to, _from, next) => {
+  if (!APP_MODE.useMockAuth && to.name === "Login") {
+    next({ name: "MainMenu" });
+    return;
+  }
   if (APP_MODE.useMockAuth && to.name !== "Login" && !store.getters.isLoggedIn) {
     next({ name: "Login" });
     return;
   }
   if (APP_MODE.useMockAuth && to.name === "Login" && store.getters.isLoggedIn) {
     next({ name: "MainMenu" });
+    return;
+  }
+  const requiredRight = ROUTE_REQUIRED_RIGHT[to.name];
+  if (requiredRight && store.getters.isLoggedIn && !store.getters.hasRight(requiredRight)) {
+    next({ name: to.name === "CRM_SYS_UC0_SET_DATE" ? "MainMenu" : "CreditManagement" });
     return;
   }
   next();

@@ -448,6 +448,7 @@ function hocSetup(props) {
 
         if (response?.mBoolean) {
           await helper.alert(response.errorMessage || "Unable to book loan.", "Message");
+          await ms1005.onBackClick();
           return;
         }
 
@@ -459,6 +460,7 @@ function hocSetup(props) {
       } catch (error) {
         if (FsmAjax.isFsmError(error)) {
           await helper.alert(error, "Message");
+          await ms1005.onBackClick();
         } else {
           await helper.alert(error, "Error");
         }

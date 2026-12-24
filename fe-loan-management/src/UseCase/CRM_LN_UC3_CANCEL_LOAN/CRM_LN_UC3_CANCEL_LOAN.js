@@ -106,6 +106,8 @@ function hocSetup(props) {
     } catch (error) {
       if (FsmAjax.isFsmError(error)) {
         await helper.alert(error.message, "Message");
+        selectedLoan.value = null;
+        await backToFilter();
       } else {
         await helper.alert(error, "Error");
       }
