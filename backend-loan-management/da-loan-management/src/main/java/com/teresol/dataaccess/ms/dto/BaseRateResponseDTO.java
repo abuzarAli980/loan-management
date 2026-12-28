@@ -2,11 +2,22 @@ package com.teresol.dataaccess.ms.dto;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BaseRateResponseDTO {
 
     private String baseType;
-
     private BigDecimal rateValue;
+    private String errorMessage;
+    private boolean mBoolean;
+
+    public static BaseRateResponseDTO error(String errorMessage) {
+        BaseRateResponseDTO dto = new BaseRateResponseDTO();
+        dto.setErrorMessage(errorMessage);
+        dto.setmBoolean(true);
+        return dto;
+    }
 
     public String getBaseType() {
         return baseType;
@@ -22,5 +33,21 @@ public class BaseRateResponseDTO {
 
     public void setRateValue(BigDecimal rateValue) {
         this.rateValue = rateValue;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public boolean ismBoolean() {
+        return mBoolean;
+    }
+
+    public void setmBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }

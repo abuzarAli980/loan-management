@@ -191,48 +191,42 @@ public class MainResource {
   @GET
   @Path("/da_getAccountTitle")
   @Produces(MediaType.APPLICATION_JSON)
-  public Response getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+  public AccountTitleResponseDTO getAccountTitle(@BeanParam LoanBookRequestDTO request) {
     if (!isValidAccount(request)) {
-      return loanBookReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+      return AccountTitleResponseDTO.error("Invalid Parameters");
     }
     try {
-      AccountTitleResponseDTO result = loanBookService.getAccountTitle(request);
-      return result == null
-          ? loanBookReply(404, "Account number does not exist")
-          : Response.ok(result).build();
-    } catch (SQLException e) {
+      return loanBookService.getAccountTitle(request);
+    } catch (Exception e) {
       logger.error("Exception in da_getAccountTitle", e);
-      return loanBookReply(500, "Unable to fetch data");
+      return AccountTitleResponseDTO.error("Unable to fetch data");
     }
   }
 
   @GET
   @Path("/da_getLimitsInfo")
   @Produces(MediaType.APPLICATION_JSON)
-  public Response getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+  public LimitsInfoResponseDTO getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
     if (!isValidAccount(request)) {
-      return loanBookReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+      return LimitsInfoResponseDTO.error("Invalid Parameters");
     }
     try {
-      LimitsInfoResponseDTO result = loanBookService.getLimitsInfo(request);
-      return result == null
-          ? loanBookReply(404, "No active limit found for this account")
-          : Response.ok(result).build();
-    } catch (SQLException e) {
+      return loanBookService.getLimitsInfo(request);
+    } catch (Exception e) {
       logger.error("Exception in da_getLimitsInfo", e);
-      return loanBookReply(500, "Unable to fetch data");
+      return LimitsInfoResponseDTO.error("Unable to fetch data");
     }
   }
 
   @GET
   @Path("/da_getAllBaseRate")
   @Produces(MediaType.APPLICATION_JSON)
-  public Response getAllBaseRate() {
+  public List<BaseRateResponseDTO> getAllBaseRate() {
     try {
-      return Response.ok(loanBookService.getAllBaseRate()).build();
-    } catch (SQLException e) {
+      return loanBookService.getAllBaseRate();
+    } catch (Exception e) {
       logger.error("Exception in da_getAllBaseRate", e);
-      return loanBookReply(500, "Unable to fetch base rates");
+      return List.of(BaseRateResponseDTO.error("Unable to fetch base rates"));
     }
   }
 
@@ -242,22 +236,16 @@ public class MainResource {
   @Produces(MediaType.APPLICATION_JSON)
   @Blocking
   @Operation(summary = "Book a new loan")
-  public Response bookLoan(BookLoanRequestDTO request) {
+  public BookLoanResponseDTO bookLoan(BookLoanRequestDTO request) {
     String error = validateBookLoan(request);
     if (error != null) {
-      return loanBookReply(400, error);
+      return BookLoanResponseDTO.error(error);
     }
     try {
-      return Response.status(201).entity(loanBookService.bookLoan(request)).build();
-    } catch (LoanBookService.BookLoanException e) {
-      return loanBookReply(e.getStatus(), e.getMessage());
-    } catch (SQLException e) {
+      return loanBookService.bookLoan(request);
+    } catch (Exception e) {
       logger.error("Exception in da_bookLoan", e);
-      // -911 and -913 are deadlock or lock timeout
-      if (e.getErrorCode() == -911 || e.getErrorCode() == -913) {
-        return loanBookReply(409, "Another transaction is in progress, please try again");
-      }
-      return loanBookReply(500, "Unable to book loan");
+      return BookLoanResponseDTO.error("Unable to book loan");
     }
   }
 
@@ -310,12 +298,6 @@ public class MainResource {
     return isDigits(request.getBranchCode()) && isDigits(request.getAccountType())
         && isDigits(request.getCustomerNo()) && isDigits(request.getRunNumber())
         && isDigits(request.getCheckDigit());
-  }
-
-  private Response loanBookReply(int status, String message) {
-    LoanBookMessageDTO body = new LoanBookMessageDTO();
-    body.setMessage(message);
-    return Response.status(status).entity(body).type(MediaType.APPLICATION_JSON).build();
   }
 
   private boolean isDigits(String value) {

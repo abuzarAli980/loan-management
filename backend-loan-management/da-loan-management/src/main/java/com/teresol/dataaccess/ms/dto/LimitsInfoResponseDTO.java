@@ -2,13 +2,23 @@ package com.teresol.dataaccess.ms.dto;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class LimitsInfoResponseDTO {
 
     private BigDecimal limitAmount;
-
     private BigDecimal outstandingLimit;
-
     private BigDecimal utilizedLimit;
+    private String errorMessage;
+    private boolean mBoolean;
+
+    public static LimitsInfoResponseDTO error(String errorMessage) {
+        LimitsInfoResponseDTO dto = new LimitsInfoResponseDTO();
+        dto.setErrorMessage(errorMessage);
+        dto.setmBoolean(true);
+        return dto;
+    }
 
     public BigDecimal getLimitAmount() {
         return limitAmount;
@@ -32,5 +42,21 @@ public class LimitsInfoResponseDTO {
 
     public void setUtilizedLimit(BigDecimal utilizedLimit) {
         this.utilizedLimit = utilizedLimit;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public boolean ismBoolean() {
+        return mBoolean;
+    }
+
+    public void setmBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BookLoanResponseDTO {
 
     private String message;
@@ -16,12 +16,14 @@ public class BookLoanResponseDTO {
     private BigDecimal applicableRate;
     private BigDecimal profitAmount;
     private BigDecimal receivableAmount;
+    private String errorMessage;
+    private boolean mBoolean;
 
-    public BookLoanResponseDTO() {
-    }
-
-    public BookLoanResponseDTO(String message) {
-        this.message = message;
+    public static BookLoanResponseDTO error(String errorMessage) {
+        BookLoanResponseDTO dto = new BookLoanResponseDTO();
+        dto.setErrorMessage(errorMessage);
+        dto.setmBoolean(true);
+        return dto;
     }
 
     public String getMessage() {
@@ -94,5 +96,21 @@ public class BookLoanResponseDTO {
 
     public void setReceivableAmount(BigDecimal receivableAmount) {
         this.receivableAmount = receivableAmount;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public boolean ismBoolean() {
+        return mBoolean;
+    }
+
+    public void setmBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }
