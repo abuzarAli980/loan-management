@@ -10,6 +10,7 @@ import com.teresol.dataaccess.ms.connection.Datasources;
 import com.teresol.dataaccess.ms.dto.LimitAssignRequestDTO;
 import com.teresol.dataaccess.ms.dto.LimitAssignResponseDTO;
 import com.teresol.dataaccess.ms.dto.UpdateLimitRequestDTO;
+import com.teresol.dataaccess.ms.dto.UpdateLimitResponseDTO;
 import com.teresol.dataaccess.ms.querystores.LimitAssignQueries;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -45,7 +46,7 @@ public class LimitAssignService {
     }
 
     // Update
-    public void updateLimit(UpdateLimitRequestDTO request) throws SQLException, LimitException {
+    public UpdateLimitResponseDTO updateLimit(UpdateLimitRequestDTO request) throws SQLException {
         BigDecimal newLimit = request.getLimitAmount();
 
         try (Connection connection = datasources.getConnection()) {
@@ -54,13 +55,13 @@ public class LimitAssignService {
 
                 try (ResultSet result = find.executeQuery()) {
                     if (!result.next()) {
-                        throw new LimitException(404, "Account number does not exist");
+                        return UpdateLimitResponseDTO.error("Account number does not exist");
                     }
                     if (!"A".equals(result.getString("status"))) {
-                        throw new LimitException(400, "Limit is not active for this account");
+                        return UpdateLimitResponseDTO.error("Limit is not active for this account");
                     }
                     if (newLimit.compareTo(result.getBigDecimal("utilized_limit")) < 0) {
-                        throw new LimitException(400, "Limit amount cannot be less than the utilized amount");
+                        return UpdateLimitResponseDTO.error("Limit amount cannot be less than the utilized amount");
                     }
                 }
             }
@@ -72,8 +73,9 @@ public class LimitAssignService {
                 update.setBigDecimal(8, newLimit);
 
                 if (update.executeUpdate() == 0) {
-                    throw new LimitException(409, "Limit changed while updating, please try again");
+                    return UpdateLimitResponseDTO.error("Limit changed while updating, please try again");
                 }
+                return new UpdateLimitResponseDTO("Limit updated successfully");
             }
         }
     }
@@ -85,19 +87,5 @@ public class LimitAssignService {
         statement.setString(start + 2, request.getCustomerNo());
         statement.setString(start + 3, request.getRunNumber());
         statement.setString(start + 4, request.getCheckDigit());
-    }
-
-    public static class LimitException extends Exception {
-
-        private final int status;
-
-        public LimitException(int status, String message) {
-            super(message);
-            this.status = status;
-        }
-
-        public int getStatus() {
-            return status;
-        }
     }
 }

@@ -25,7 +25,6 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -100,32 +99,36 @@ public class MainResource {
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
   @Operation(summary = "Update the system date for a branch")
-  public Response updateSystemDate(UpdateDateRequestDTO request) {
+  public UpdateDateResponseDTO updateSystemDate(UpdateDateRequestDTO request) {
     if (request == null
         || request.getBranchCode() == null || !request.getBranchCode().matches("[A-Za-z0-9]{1,4}")
         || request.getUpdatedBy() == null || request.getUpdatedBy().isBlank()
         || request.getUpdatedBy().length() > 30
         || request.getTodayDate() == null || request.getNextDate() == null
         || request.getYesterdayDate() == null) {
-      return reply(400, "branchCode, todayDate, nextDate, yesterdayDate and updatedBy are required and must be valid");
+      return UpdateDateResponseDTO.error(
+          "branchCode, todayDate, nextDate, yesterdayDate and updatedBy are required and must be valid");
     }
     if (!request.getYesterdayDate().isBefore(request.getTodayDate())
         || !request.getNextDate().isAfter(request.getTodayDate())) {
-      return reply(400, "Dates must be in order: yesterdayDate < todayDate < nextDate");
+      return UpdateDateResponseDTO.error("Dates must be in order: yesterdayDate < todayDate < nextDate");
     }
 
     try {
       if (setDateService.updateSystemDate(request) == 0) {
-        return reply(404, "No system date found for this branch");
+        return UpdateDateResponseDTO.error("No system date found for this branch");
       }
-      return reply(200, "System date updated successfully");
+      return new UpdateDateResponseDTO("System date updated successfully");
     } catch (SQLException e) {
       logger.error("Exception in da_updateSystemDate", e);
       // -530 is a foreign key violation: updatedBy is not in app_user
       if (e.getErrorCode() == -530) {
-        return reply(400, "updatedBy is not a known user");
+        return UpdateDateResponseDTO.error("updatedBy is not a known user");
       }
-      return reply(500, "Unable to update system date");
+      return UpdateDateResponseDTO.error("Unable to update system date");
+    } catch (Exception e) {
+      logger.error("Exception in da_updateSystemDate", e);
+      return UpdateDateResponseDTO.error("Unable to update system date");
     }
   }
 
@@ -133,22 +136,18 @@ public class MainResource {
   @Path("/da_getLimit")
   @Produces(MediaType.APPLICATION_JSON)
   @Operation(summary = "Get the assigned limit of a customer account")
-  public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
+  public LimitAssignResponseDTO getLimit(@BeanParam LimitAssignRequestDTO request) {
     if (!isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
         || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
         || !isDigits(request.getCheckDigit())) {
-      return Response.status(400)
-          .entity(new LimitAssignResponseDTO(
-              "branchCode, accountType, customerNo, runNumber and checkDigit are required digits"))
-          .build();
+      return LimitAssignResponseDTO.error(
+          "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
     }
     try {
-      return Response.ok(limitAssignService.getLimit(request)).build();
-    } catch (SQLException e) {
+      return limitAssignService.getLimit(request);
+    } catch (Exception e) {
       logger.error("Exception in da_getLimit", e);
-      return Response.serverError()
-          .entity(new LimitAssignResponseDTO("Unable to fetch limit"))
-          .build();
+      return LimitAssignResponseDTO.error("Unable to fetch limit");
     }
   }
 
@@ -157,35 +156,26 @@ public class MainResource {
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
   @Operation(summary = "Update the limit amount of a customer account")
-  public Response updateLimit(UpdateLimitRequestDTO request) {
+  public UpdateLimitResponseDTO updateLimit(UpdateLimitRequestDTO request) {
     if (request == null
         || !isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
         || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
         || !isDigits(request.getCheckDigit())) {
-      return limitReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+      return UpdateLimitResponseDTO.error(
+          "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
     }
     BigDecimal amount = request.getLimitAmount();
     if (amount == null || amount.signum() <= 0
         || amount.stripTrailingZeros().scale() > 2
         || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
-      return limitReply(400, "limitAmount must be above 0, with at most 12 digits and 2 decimals");
+      return UpdateLimitResponseDTO.error("limitAmount must be above 0, with at most 12 digits and 2 decimals");
     }
     try {
-      limitAssignService.updateLimit(request);
-      return limitReply(200, "Limit updated successfully");
-    } catch (LimitAssignService.LimitException e) {
-      return limitReply(e.getStatus(), e.getMessage());
-    } catch (SQLException e) {
+      return limitAssignService.updateLimit(request);
+    } catch (Exception e) {
       logger.error("Exception in da_updateLimit", e);
-      return limitReply(500, "Unable to update limit");
+      return UpdateLimitResponseDTO.error("Unable to update limit");
     }
-  }
-
-  private Response limitReply(int status, String message) {
-    return Response.status(status)
-        .entity(new UpdateLimitResponseDTO(message))
-        .type(MediaType.APPLICATION_JSON)
-        .build();
   }
 
   @GET
@@ -302,12 +292,5 @@ public class MainResource {
 
   private boolean isDigits(String value) {
     return value != null && value.matches("[0-9]{1,10}");
-  }
-
-  private Response reply(int status, String message) {
-    return Response.status(status)
-        .entity(new UpdateDateResponseDTO(message))
-        .type(MediaType.APPLICATION_JSON)
-        .build();
   }
 }

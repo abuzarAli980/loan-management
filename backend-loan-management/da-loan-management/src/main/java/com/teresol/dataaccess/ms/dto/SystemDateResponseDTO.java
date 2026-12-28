@@ -10,7 +10,7 @@ public class SystemDateResponseDTO {
     private String yesterdayDate;
     private String updatedBy;
     private String errorMessage;
-    private Boolean mBoolean;
+    private boolean mBoolean;
 
     public static SystemDateResponseDTO error(String message) {
         SystemDateResponseDTO dto = new SystemDateResponseDTO();
@@ -55,7 +55,7 @@ public class SystemDateResponseDTO {
         return errorMessage;
     }
 
-    public Boolean getmBoolean() {
+    public boolean ismBoolean() {
         return mBoolean;
     }
 }

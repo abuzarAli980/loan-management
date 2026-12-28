@@ -11,6 +11,8 @@ public class LimitAssignResponseDTO {
     private BigDecimal utilizedLimit;
     private BigDecimal outstandingLimit;
     private String message;
+    private String errorMessage;
+    private boolean mBoolean;
 
     public LimitAssignResponseDTO() {
     }
@@ -49,5 +51,28 @@ public class LimitAssignResponseDTO {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public static LimitAssignResponseDTO error(String errorMessage) {
+        LimitAssignResponseDTO dto = new LimitAssignResponseDTO();
+        dto.setErrorMessage(errorMessage);
+        dto.setmBoolean(true);
+        return dto;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public boolean ismBoolean() {
+        return mBoolean;
+    }
+
+    public void setmBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }

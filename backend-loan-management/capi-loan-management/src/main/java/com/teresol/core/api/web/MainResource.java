@@ -69,7 +69,6 @@ public class MainResource {
     @Path("/getSystemDate")
     @Operation(summary = "Get the system date for a branch")
     @APIResponse(responseCode = "200", description = "System date", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = SystemDateResponseDTO.class)))
-    @APIResponse(responseCode = "400", description = "Branch code is invalid")
     public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
         logger.info("Inside getSystemDate, branchCode: " + requestDTO.getBranchCode());
         return setDateService.getSystemDate(requestDTO);
