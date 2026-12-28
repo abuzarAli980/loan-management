@@ -1,20 +1,30 @@
 package com.teresol.dataaccess.ms.services;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
+import com.teresol.dataaccess.ms.dto.LoanModifyGetRequestDTO;
 import com.teresol.dataaccess.ms.dto.LoanModifyGetResponseDTO;
+import com.teresol.dataaccess.ms.dto.LoanModifyPostRequestDTO;
+import com.teresol.dataaccess.ms.dto.LoanModifyPostResponseDTO;
 import com.teresol.dataaccess.ms.querystores.getLoanDetailsQuery;
+import com.teresol.dataaccess.ms.querystores.postModifiedLoanDetailsQuery;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
+import org.jboss.logging.Logger;
 
 @RequestScoped
 public class LoanModifyService {
@@ -22,22 +32,60 @@ public class LoanModifyService {
     @Inject
     Datasources datasources;
 
-    public LoanModifyGetResponseDTO getLoanModifyInfo(String loanNo, short loanYear) throws SQLException {
+    @Inject
+    Logger logger;
+
+    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(LoanModifyGetRequestDTO request) {
+        if (request == null) {
+            return getErrorResponse("Request is required");
+        }
+
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
+            return getErrorResponse("loan_no and loan_year must each contain four digits");
+        }
+
+        short year = Short.parseShort(loanYear);
+        logger.infof("Retrieving active loan details for %s/%s", loanNo, loanYear);
         try (Connection connection = datasources.getConnection()) {
-            LoanRecord loanRecord = findLoan(connection, loanNo, loanYear);
+            LoanGetRecord loanRecord = findLoan(connection, loanNo, year);
             if (loanRecord == null) {
-                return null;
+                return getErrorResponse(
+                        "Loan " + loanNo + "/" + loanYear + " is not available");
             }
 
-            LoanModifyGetResponseDTO loan = loanRecord.response();
-            loan.setAssetGl(findAssetGl(connection, loanRecord.branchCode(), loanNo, loanYear));
-            loan.setIncomeGl(findIncomeGl(connection, loanRecord.branchCode()));
-            return loan;
+            String validationError = validateLoanModifyGet(loanRecord.response());
+            if (validationError != null) {
+                return getErrorResponse(validationError);
+            }
+
+            LoanModifyGetResponseDTO response = loanRecord.response();
+            response.setErrorMessage(null);
+            response.setmBoolean(false);
+            return List.of(response);
+        } catch (SQLException e) {
+            logger.errorf(e, "Unable to retrieve loan details for %s/%s", loanNo, loanYear);
+            return getErrorResponse("Unable to retrieve loan details");
         }
     }
 
-    private LoanRecord findLoan(Connection connection, String loanNo, short loanYear) throws SQLException {
-        Map<String, String> queryMap = getLoanDetailsQuery.getLoanDetails(loanNo, loanYear);
+    private String validateLoanModifyGet(LoanModifyGetResponseDTO loan) {
+        if ("CANCEL".equalsIgnoreCase(loan.getLoanOption())
+                || "CANCELLED".equalsIgnoreCase(loan.getStatus())) {
+            return "Deal is already Cancelled.";
+        }
+        if ("NEW".equalsIgnoreCase(loan.getStatus())) {
+            return "Deal is not authorized for modification.";
+        }
+        if (!"ACTIVE".equalsIgnoreCase(loan.getStatus())) {
+            return "Loan is not active.";
+        }
+        return null;
+    }
+
+    private LoanGetRecord findLoan(Connection connection, String loanNo, short loanYear) throws SQLException {
+        Map<String, String> queryMap = getLoanDetailsQuery.getLoanModifyDetails(loanNo, loanYear);
         try (PreparedStatement statement = connection.prepareStatement(queryMap.get("queryString"))) {
             statement.setString(1, queryMap.get("loanNo"));
             statement.setShort(2, Short.parseShort(queryMap.get("loanYear")));
@@ -47,6 +95,12 @@ public class LoanModifyService {
                     return null;
                 }
 
+                var limitAmount = result.getBigDecimal("limit_amount");
+                var utilizedLimit = result.getBigDecimal("utilized_limit");
+                if (limitAmount == null || utilizedLimit == null) {
+                    throw new SQLException("Loan limit information is incomplete");
+                }
+
                 LoanModifyGetResponseDTO loan = new LoanModifyGetResponseDTO();
                 loan.setLoanNo(result.getString("loan_no"));
                 loan.setLoanYear(result.getString("loan_year"));
@@ -54,11 +108,10 @@ public class LoanModifyService {
                 loan.setAccountNo(result.getString("account_no"));
                 loan.setAccountTitle(result.getString("account_title"));
                 loan.setAccountCurrency(result.getString("currency"));
-                loan.setTotalLimit(result.getBigDecimal("limit_amount"));
-                loan.setLimitBalance(result.getBigDecimal("limit_amount")
-                        .subtract(result.getBigDecimal("utilized_limit")));
+                loan.setTotalLimit(limitAmount);
+                loan.setLimitBalance(limitAmount.subtract(utilizedLimit));
                 loan.setGrantDate(asLocalDate(result.getDate("grant_date")));
-                setDocumentReference(loan, result.getString("document_ref_no"));
+                loan.setDocRef(result.getString("document_ref_no"));
                 loan.setRemarks(result.getString("remarks"));
                 loan.setDealAmount(result.getBigDecimal("deal_amount"));
                 loan.setAccrual(result.getBigDecimal("accrual_markup"));
@@ -71,88 +124,270 @@ public class LoanModifyService {
                 loan.setApplicableRate(result.getBigDecimal("applicable_rate"));
                 loan.setProfitAmount(result.getBigDecimal("profit_amount"));
                 loan.setReceivableAmount(result.getBigDecimal("receivable_amount"));
-                return new LoanRecord(loan, result.getString("branch_code"));
+                return new LoanGetRecord(loan);
             }
         } catch (SQLException e) {
             throw new SQLException(queryMap.get("errorMessage"), e);
         }
     }
 
-    private String findAssetGl(Connection connection, String branchCode, String loanNo, short loanYear)
+    public List<LoanModifyPostResponseDTO> postLoanModifyInfo(LoanModifyPostRequestDTO request) {
+        String validationError = validatePostRequest(request);
+        if (validationError != null) {
+            logger.warnf("Rejecting loan modification request: %s", validationError);
+            return postErrorResponse(validationError);
+        }
+
+        String loanNo = request.getLoanNo().trim();
+        short loanYear = request.getLoanYear();
+        String modifyCreatedBy = request.getModifyCreatedBy().trim();
+        logger.infof("Starting loan modification for loan_no: %s, loan_year: %s", loanNo, loanYear);
+
+        try (Connection connection = datasources.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                ModifyLoanState loan = findLoanForUpdate(connection, loanNo, loanYear);
+                if (loan == null) {
+                    connection.rollback();
+                    logger.warnf("Loan %s/%s was not found for modification", loanNo, loanYear);
+                    return postErrorResponse("Loan " + loanNo + "/" + loanYear + " was not found");
+                }
+
+                String ruleError = validateModification(loan);
+                if (ruleError != null) {
+                    connection.rollback();
+                    logger.warnf("Loan modification rejected for %s/%s: %s",
+                            loanNo, loanYear, ruleError);
+                    return postErrorResponse(ruleError);
+                }
+
+                ModifiedLoanValues modifiedValues =
+                        calculateModifiedLoanValues(loan, request.getNoOfDays());
+                updateLoan(connection, request, loan, modifiedValues);
+                int nextSequence = getNextHistorySequence(connection, loan);
+                insertHistory(connection, request, loan, modifyCreatedBy, nextSequence);
+
+                LoanModifyPostResponseDTO response = getHistoryBySequence(connection, loan, nextSequence);
+                if (response == null) {
+                    throw new SQLException("Inserted loan modification history could not be retrieved");
+                }
+
+                connection.commit();
+                response.setErrorMessage(null);
+                response.setmBoolean(false);
+                return List.of(response);
+            } catch (SQLException e) {
+                rollback(connection, e);
+                logger.errorf(e, "Unable to save loan modification for %s/%s", loanNo, loanYear);
+                return postErrorResponse("Unable to save loan modification");
+            } catch (RuntimeException e) {
+                rollback(connection, e);
+                throw e;
+            }
+        } catch (SQLException e) {
+            logger.errorf(e, "Unable to start loan modification for %s/%s", loanNo, loanYear);
+            return postErrorResponse("Unable to save loan modification");
+        }
+    }
+
+    private String validatePostRequest(LoanModifyPostRequestDTO request) {
+        if (request == null) {
+            return "Request body is required";
+        }
+
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        if (!loanNo.matches("[0-9]{4}") || request.getLoanYear() == null
+                || !Short.toString(request.getLoanYear()).matches("[0-9]{4}")) {
+            return "loan_no and loan_year must each contain four digits";
+        }
+        if (request.getNoOfDays() == null || request.getNoOfDays() <= 0) {
+            return "no_of_days must be greater than zero";
+        }
+        if (request.getCurrentDate() == null) {
+            return "current_date is required";
+        }
+        // String documentRefNo = request.getDocumentRefNo();
+        // if (documentRefNo == null || documentRefNo.length() > 12) {
+        //     return "document_ref_no is required and must be at most 12 characters";
+        // }
+        // String remarks = request.getRemarks();
+        // if (remarks == null || remarks.length() > 250) {
+        //     return "remarks is required and must be at most 250 characters";
+        // }
+        String modifyCreatedBy = request.getModifyCreatedBy() == null
+                ? "" : request.getModifyCreatedBy().trim();
+        if (modifyCreatedBy.isEmpty() || modifyCreatedBy.length() > 30) {
+            return "modify_created_by is required and must be at most 30 characters";
+        }
+        return null;
+    }
+
+    private String validateModification(ModifyLoanState loan) {
+        if ("CANCEL".equalsIgnoreCase(loan.loanOption())
+                || "CANCELLED".equalsIgnoreCase(loan.loanStatus())) {
+            return "Deal is already Cancelled.";
+        }
+        if ("NEW".equalsIgnoreCase(loan.loanStatus())) {
+            return "Deal is not authorized for modification.";
+        }
+        if (loan.grantDate() == null || loan.dealAmount() == null || loan.applicableRate() == null) {
+            return "Loan calculation details are incomplete.";
+        }
+        return null;
+    }
+
+    private ModifyLoanState findLoanForUpdate(Connection connection, String loanNo, short loanYear)
             throws SQLException {
-        Map<String, String> queryMap = getLoanDetailsQuery.getAssetGl(branchCode, loanNo, loanYear);
-        try (PreparedStatement statement = connection.prepareStatement(queryMap.get("queryString"))) {
-            statement.setString(1, queryMap.get("branchCode"));
-            statement.setShort(2, Short.parseShort(queryMap.get("loanYear")));
-            statement.setString(3, queryMap.get("loanReference"));
-
+        try (PreparedStatement statement =
+                connection.prepareStatement(postModifiedLoanDetailsQuery.LOCK_LOAN)) {
+            statement.setString(1, loanNo);
+            statement.setShort(2, loanYear);
             try (ResultSet result = statement.executeQuery()) {
-                List<String> accounts = new ArrayList<>(2);
-                while (result.next()) {
-                    accounts.add(formatGlAccount(result));
+                if (!result.next()) {
+                    return null;
                 }
-                if (accounts.isEmpty()) {
-                    throw new QueryDataException("No authorized asset GL voucher found for loan "
-                            + queryMap.get("loanReference"));
-                }
-                if (accounts.size() > 1) {
-                    throw new QueryDataException("Multiple asset GL accounts found for loan "
-                            + queryMap.get("loanReference"));
-                }
-                return accounts.get(0);
+                return new ModifyLoanState(
+                        result.getString("loan_no"),
+                        result.getShort("loan_year"),
+                        result.getString("loan_option"),
+                        result.getString("loan_status"),
+                        asLocalDate(result.getDate("grant_date")),
+                        result.getBigDecimal("deal_amount"),
+                        result.getBigDecimal("applicable_rate"));
             }
-        } catch (QueryDataException e) {
-            throw e;
-        } catch (SQLException e) {
-            throw new SQLException(queryMap.get("errorMessage"), e);
         }
     }
 
-    private String findIncomeGl(Connection connection, String branchCode) throws SQLException {
-        Map<String, String> queryMap = getLoanDetailsQuery.getIncomeGl(branchCode);
-        try (PreparedStatement statement = connection.prepareStatement(queryMap.get("queryString"))) {
-            statement.setString(1, queryMap.get("branchCode"));
-
-            try (ResultSet result = statement.executeQuery()) {
-                List<String> accounts = new ArrayList<>(2);
-                while (result.next()) {
-                    accounts.add(formatGlAccount(result));
-                }
-                if (accounts.isEmpty()) {
-                    throw new QueryDataException("No income GL account configured for branch " + branchCode);
-                }
-                if (accounts.size() > 1) {
-                    throw new QueryDataException("Multiple income GL accounts configured for branch " + branchCode);
-                }
-                return accounts.get(0);
-            }
-        } catch (QueryDataException e) {
-            throw e;
-        } catch (SQLException e) {
-            throw new SQLException(queryMap.get("errorMessage"), e);
+    private void updateLoan(
+            Connection connection, LoanModifyPostRequestDTO request, ModifyLoanState loan,
+            ModifiedLoanValues modifiedValues)
+            throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(postModifiedLoanDetailsQuery.UPDATE_LOAN)) {
+            statement.setShort(1, request.getNoOfDays());
+            statement.setDate(2, Date.valueOf(modifiedValues.maturityDate()));
+            statement.setBigDecimal(3, modifiedValues.profitAmount());
+            statement.setBigDecimal(4, modifiedValues.receivableAmount());
+            statement.setString(5, request.getDocumentRefNo());
+            statement.setString(6, request.getRemarks());
+            statement.setString(7, loan.loanNo());
+            statement.setShort(8, loan.loanYear());
+            requireOneUpdated(statement.executeUpdate(), "cm_loan update");
         }
     }
 
-    private String formatGlAccount(ResultSet result) throws SQLException {
-        return result.getString("iden")
-                + result.getString("main_head")
-                + result.getString("sub_head_1")
-                + result.getString("sub_head_2")
-                + result.getString("run_number");
+    private ModifiedLoanValues calculateModifiedLoanValues(ModifyLoanState loan, short noOfDays) {
+        BigDecimal profitAmount = loan.dealAmount()
+                .multiply(loan.applicableRate())
+                .multiply(BigDecimal.valueOf(noOfDays))
+                .divide(BigDecimal.valueOf(36500), 2, RoundingMode.HALF_UP);
+        BigDecimal receivableAmount = loan.dealAmount()
+                .add(profitAmount)
+                .setScale(2, RoundingMode.HALF_UP);
+        LocalDate maturityDate = loan.grantDate().plusDays(noOfDays);
+        return new ModifiedLoanValues(maturityDate, profitAmount, receivableAmount);
     }
 
-    private void setDocumentReference(LoanModifyGetResponseDTO loan, String documentReference) {
-        String value = documentReference == null ? "" : documentReference;
-        loan.setDocRef1(segment(value, 0));
-        loan.setDocRef2(segment(value, 4));
-        loan.setDocRef3(segment(value, 8));
+    private int getNextHistorySequence(Connection connection, ModifyLoanState loan) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(postModifiedLoanDetailsQuery.NEXT_HISTORY_SEQUENCE)) {
+            statement.setString(1, loan.loanNo());
+            statement.setShort(2, loan.loanYear());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("Next loan history sequence could not be generated");
+                }
+                return result.getInt("next_seq_no");
+            }
+        }
     }
 
-    private String segment(String value, int start) {
-        return start >= value.length() ? "" : value.substring(start, Math.min(start + 4, value.length()));
+    private void insertHistory(
+            Connection connection, LoanModifyPostRequestDTO request, ModifyLoanState loan,
+            String createdBy, int sequence) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(postModifiedLoanDetailsQuery.INSERT_HISTORY)) {
+            statement.setString(1, loan.loanNo());
+            statement.setShort(2, loan.loanYear());
+            statement.setInt(3, sequence);
+            statement.setShort(4, request.getNoOfDays());
+            statement.setString(5, request.getDocumentRefNo());
+            statement.setString(6, request.getRemarks());
+            statement.setString(7, loan.loanStatus());
+            statement.setString(8, createdBy);
+            Timestamp historyTimestamp = Timestamp.valueOf(
+                    LocalDateTime.of(request.getCurrentDate(), LocalTime.now()));
+            statement.setTimestamp(9, historyTimestamp);
+            statement.setTimestamp(10, historyTimestamp);
+            requireOneUpdated(statement.executeUpdate(), "cm_loan_history insert");
+        }
+    }
+
+    private LoanModifyPostResponseDTO getHistoryBySequence(
+            Connection connection, ModifyLoanState loan, int sequence) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(postModifiedLoanDetailsQuery.GET_HISTORY_BY_SEQUENCE)) {
+            statement.setString(1, loan.loanNo());
+            statement.setShort(2, loan.loanYear());
+            statement.setInt(3, sequence);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                LoanModifyPostResponseDTO response = new LoanModifyPostResponseDTO();
+                response.setHistoryId(result.getLong("history_id"));
+                response.setLoanNo(result.getString("loan_no"));
+                response.setLoanYear(result.getShort("loan_year"));
+                response.setSeqNo(result.getInt("seq_no"));
+                response.setNoOfDays(result.getShort("no_of_days"));
+                response.setDocumentRefNo(result.getString("document_ref_no"));
+                response.setRemarks(result.getString("remarks"));
+                response.setLoanOption(result.getString("loan_option"));
+                response.setLoanStatus(result.getString("loan_status"));
+                response.setAuthStatus(result.getString("auth_status"));
+                response.setCreatedBy(result.getString("created_by"));
+                response.setCreatedAt(asLocalDateTime(result.getTimestamp("created_at")));
+                response.setAuthBy(result.getString("auth_by"));
+                response.setAuthAt(asLocalDateTime(result.getTimestamp("auth_at")));
+                response.setLoggedAt(asLocalDateTime(result.getTimestamp("logged_at")));
+                return response;
+            }
+        }
+    }
+
+    private void requireOneUpdated(int rowCount, String operation) throws SQLException {
+        if (rowCount != 1) {
+            throw new SQLException(operation + " affected " + rowCount + " rows; expected one");
+        }
+    }
+
+    private void rollback(Connection connection, Exception cause) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackError) {
+            cause.addSuppressed(rollbackError);
+            logger.error("Failed to roll back loan modification transaction", rollbackError);
+        }
+    }
+
+    private List<LoanModifyPostResponseDTO> postErrorResponse(String message) {
+        LoanModifyPostResponseDTO response = new LoanModifyPostResponseDTO();
+        response.setErrorMessage(message);
+        response.setmBoolean(true);
+        return List.of(response);
+    }
+
+    private List<LoanModifyGetResponseDTO> getErrorResponse(String message) {
+        LoanModifyGetResponseDTO response = new LoanModifyGetResponseDTO();
+        response.setErrorMessage(message);
+        response.setmBoolean(true);
+        return List.of(response);
     }
 
     private String formatBaseType(String baseType) {
+        if (baseType == null) {
+            return null;
+        }
         return switch (baseType) {
             case "FIXED_RATE" -> "FIXED RATE";
             case "1M_KIBOR" -> "1 Month KIBOR";
@@ -162,17 +397,23 @@ public class LoanModifyService {
         };
     }
 
-    private java.time.LocalDate asLocalDate(Date date) {
+    private LocalDate asLocalDate(Date date) {
         return date == null ? null : date.toLocalDate();
     }
 
-    private record LoanRecord(LoanModifyGetResponseDTO response, String branchCode) {
+    private LocalDateTime asLocalDateTime(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toLocalDateTime();
     }
 
-    private static final class QueryDataException extends SQLException {
+    private record LoanGetRecord(LoanModifyGetResponseDTO response) {
+    }
 
-        private QueryDataException(String message) {
-            super(message);
-        }
+    private record ModifyLoanState(
+            String loanNo, short loanYear, String loanOption, String loanStatus,
+            LocalDate grantDate, BigDecimal dealAmount, BigDecimal applicableRate) {
+    }
+
+    private record ModifiedLoanValues(
+            LocalDate maturityDate, BigDecimal profitAmount, BigDecimal receivableAmount) {
     }
 }

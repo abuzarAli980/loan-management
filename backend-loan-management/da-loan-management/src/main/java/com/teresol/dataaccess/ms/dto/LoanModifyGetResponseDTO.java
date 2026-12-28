@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.teresol.dataaccess.ms.util.ResponseParam;
 import com.teresol.dataaccess.ms.util.Table;
 
@@ -34,14 +35,6 @@ public class LoanModifyGetResponseDTO {
     @ResponseParam(name = "account_currency")
     private String accountCurrency;
 
-    @Table(column = "ASSET_GL")
-    @ResponseParam(name = "asset_gl")
-    private String assetGl;
-
-    @Table(column = "INCOME_GL")
-    @ResponseParam(name = "income_gl")
-    private String incomeGl;
-
     @Table(column = "LIMIT_AMOUNT")
     @ResponseParam(name = "total_limit")
     private BigDecimal totalLimit;
@@ -59,16 +52,8 @@ public class LoanModifyGetResponseDTO {
     private BigDecimal dealAmount;
 
     @Table(column = "DOCUMENT_REF_NO")
-    @ResponseParam(name = "doc_ref_1")
-    private String docRef1;
-
-    @Table(column = "DOCUMENT_REF_NO")
-    @ResponseParam(name = "doc_ref_2")
-    private String docRef2;
-
-    @Table(column = "DOCUMENT_REF_NO")
-    @ResponseParam(name = "doc_ref_3")
-    private String docRef3;
+    @ResponseParam(name = "document_ref_no")
+    private String docRef;
 
     @Table(column = "REMARKS")
     @ResponseParam(name = "remarks")
@@ -114,6 +99,14 @@ public class LoanModifyGetResponseDTO {
     @ResponseParam(name = "receivable_amount")
     private BigDecimal receivableAmount;
 
+    @ResponseParam(name = "errorMessage")
+    @JsonProperty("errorMessage")
+    private String errorMessage;
+
+    @ResponseParam(name = "mBoolean")
+    @JsonProperty("mBoolean")
+    private boolean mBoolean;
+
     public String getLoanNo() { return loanNo; }
     public void setLoanNo(String loanNo) { this.loanNo = loanNo; }
     public String getLoanYear() { return loanYear; }
@@ -126,10 +119,6 @@ public class LoanModifyGetResponseDTO {
     public void setAccountTitle(String accountTitle) { this.accountTitle = accountTitle; }
     public String getAccountCurrency() { return accountCurrency; }
     public void setAccountCurrency(String accountCurrency) { this.accountCurrency = accountCurrency; }
-    public String getAssetGl() { return assetGl; }
-    public void setAssetGl(String assetGl) { this.assetGl = assetGl; }
-    public String getIncomeGl() { return incomeGl; }
-    public void setIncomeGl(String incomeGl) { this.incomeGl = incomeGl; }
     public BigDecimal getTotalLimit() { return totalLimit; }
     public void setTotalLimit(BigDecimal totalLimit) { this.totalLimit = totalLimit; }
     public BigDecimal getLimitBalance() { return limitBalance; }
@@ -138,12 +127,8 @@ public class LoanModifyGetResponseDTO {
     public void setGrantDate(LocalDate grantDate) { this.grantDate = grantDate; }
     public BigDecimal getDealAmount() { return dealAmount; }
     public void setDealAmount(BigDecimal dealAmount) { this.dealAmount = dealAmount; }
-    public String getDocRef1() { return docRef1; }
-    public void setDocRef1(String docRef1) { this.docRef1 = docRef1; }
-    public String getDocRef2() { return docRef2; }
-    public void setDocRef2(String docRef2) { this.docRef2 = docRef2; }
-    public String getDocRef3() { return docRef3; }
-    public void setDocRef3(String docRef3) { this.docRef3 = docRef3; }
+    public String getDocRef() { return docRef; }
+    public void setDocRef(String docRef) { this.docRef = docRef; }
     public String getRemarks() { return remarks; }
     public void setRemarks(String remarks) { this.remarks = remarks; }
     public BigDecimal getAccrual() { return accrual; }
@@ -166,4 +151,8 @@ public class LoanModifyGetResponseDTO {
     public void setProfitAmount(BigDecimal profitAmount) { this.profitAmount = profitAmount; }
     public BigDecimal getReceivableAmount() { return receivableAmount; }
     public void setReceivableAmount(BigDecimal receivableAmount) { this.receivableAmount = receivableAmount; }
+    public String getErrorMessage() { return errorMessage; }
+    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+    public boolean ismBoolean() { return mBoolean; }
+    public void setmBoolean(boolean mBoolean) { this.mBoolean = mBoolean; }
 }

@@ -27,4 +27,9 @@ public class LoanModifyGetRequestDTO {
     public void setLoanYear(String loanYear) {
         this.loanYear = loanYear;
     }
+
+    @Override
+    public String toString() {
+        return "LoanModifyGetRequestDTO{loanNo='" + loanNo + "', loanYear='" + loanYear + "'}";
+    }
 }
