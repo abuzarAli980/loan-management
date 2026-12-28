@@ -132,25 +132,6 @@ public class MainResource {
     }
   }
 
-  @GET
-  @Path("/da_getLimit")
-  @Produces(MediaType.APPLICATION_JSON)
-  @Operation(summary = "Get the assigned limit of a customer account")
-  public LimitAssignResponseDTO getLimit(@BeanParam LimitAssignRequestDTO request) {
-    if (!isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
-        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
-        || !isDigits(request.getCheckDigit())) {
-      return LimitAssignResponseDTO.error(
-          "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
-    }
-    try {
-      return limitAssignService.getLimit(request);
-    } catch (Exception e) {
-      logger.error("Exception in da_getLimit", e);
-      return LimitAssignResponseDTO.error("Unable to fetch limit");
-    }
-  }
-
   @PUT
   @Path("/da_updateLimit")
   @Consumes(MediaType.APPLICATION_JSON)

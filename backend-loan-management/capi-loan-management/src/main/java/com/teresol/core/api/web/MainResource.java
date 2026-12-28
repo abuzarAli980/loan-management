@@ -8,7 +8,6 @@ import com.teresol.core.api.services.LoanModifyService;
 import com.teresol.core.api.services.SetDateService;
 import com.teresol.core.api.dto.UpdateDateRequestDTO;
 
-import com.teresol.core.api.dto.LimitAssignRequestDTO;
 import com.teresol.core.api.services.LimitAssignService;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 import com.teresol.core.api.dto.LoanBookRequestDTO;
@@ -82,15 +81,6 @@ public class MainResource {
     public Response updateSystemDate(UpdateDateRequestDTO request) {
         logger.info("Inside updateSystemDate");
         return setDateService.updateSystemDate(request);
-    }
-
-    @GET
-    @Path("/getLimit")
-    @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get the assigned limit of a customer account")
-    public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
-        logger.info("Inside getLimit");
-        return limitAssignService.getLimit(request);
     }
 
     @PUT

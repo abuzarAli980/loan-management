@@ -1,6 +1,5 @@
 package com.teresol.core.api.webclient;
 
-import com.teresol.core.api.dto.LimitAssignRequestDTO;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 
 import jakarta.ws.rs.BeanParam;
@@ -16,11 +15,6 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 @RegisterRestClient(configKey = "data-access")
 @Path("/")
 public interface LimitAssignDataAccessClient {
-
-    @GET
-    @Path("/da_getLimit")
-    @Produces(MediaType.APPLICATION_JSON)
-    Response getLimit(@BeanParam LimitAssignRequestDTO request);
 
     @PUT
     @Path("/da_updateLimit")

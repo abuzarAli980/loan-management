@@ -1,7 +1,5 @@
 package com.teresol.core.api.services;
 
-import com.teresol.core.api.dto.LimitAssignRequestDTO;
-import com.teresol.core.api.dto.LimitAssignResponseDTO;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
 import com.teresol.core.api.dto.UpdateLimitResponseDTO;
 import com.teresol.core.api.webclient.LimitAssignDataAccessClient;
@@ -24,12 +22,6 @@ public class LimitAssignService {
 
     @Inject
     Logger logger;
-
-    // Read
-    public Response getLimit(LimitAssignRequestDTO request) {
-        return forward(() -> dataAccessClient.getLimit(request),
-                LimitAssignResponseDTO.error("Unable to fetch limit"));
-    }
 
     // Update
     public Response updateLimit(UpdateLimitRequestDTO request) {
