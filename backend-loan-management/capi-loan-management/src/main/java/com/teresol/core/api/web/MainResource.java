@@ -43,6 +43,9 @@ public class MainResource {
     AuthService authService;
 
     @Inject
+    LoanBookService loanBookService;
+
+    @Inject
     Logger logger;
 
     @GET
@@ -197,7 +200,6 @@ public class MainResource {
     @Path("/getSystemDate")
     @Operation(summary = "Get the system date for a branch")
     @APIResponse(responseCode = "200", description = "System date", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = SystemDateResponseDTO.class)))
-    @APIResponse(responseCode = "400", description = "Branch code is invalid")
     public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
         String branchCode = requestDTO == null ? null : requestDTO.getBranchCode();
         logger.info("Inside getSystemDate, branchCode: " + branchCode);
@@ -252,5 +254,38 @@ public class MainResource {
         }
         return false;
     }
-}
 
+    @GET
+    @Path("/getAccountTitle")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<AccountTitleResponseDTO> getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+        logger.info("Inside getAccountTitle");
+        return loanBookService.getAccountTitle(request);
+    }
+
+    @GET
+    @Path("/getLimitsInfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LimitsInfoResponseDTO> getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+        logger.info("Inside getLimitsInfo");
+        return loanBookService.getLimitsInfo(request);
+    }
+
+    @GET
+    @Path("/getAllBaseRate")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<BaseRateResponseDTO> getAllBaseRate() {
+        logger.info("Inside getAllBaseRate");
+        return loanBookService.getAllBaseRate();
+    }
+
+    @POST
+    @Path("/bookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Book a new loan")
+    public List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request) {
+        logger.info("Inside bookLoan");
+        return loanBookService.bookLoan(request);
+    }
+}

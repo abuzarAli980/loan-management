@@ -83,6 +83,27 @@ public interface LoanDataAccessClient {
     @Produces(MediaType.APPLICATION_JSON)
     List<UpdateLimitResponseDTO> updateLimit(UpdateLimitRequestDTO request);
 
+    @GET
+    @Path("/da_getAccountTitle")
+    @Produces(MediaType.APPLICATION_JSON)
+    List<AccountTitleResponseDTO> getAccountTitle(@BeanParam LoanBookRequestDTO request);
+
+    @GET
+    @Path("/da_getLimitsInfo")
+    @Produces(MediaType.APPLICATION_JSON)
+    List<LimitsInfoResponseDTO> getLimitsInfo(@BeanParam LoanBookRequestDTO request);
+
+    @GET
+    @Path("/da_getAllBaseRate")
+    @Produces(MediaType.APPLICATION_JSON)
+    List<BaseRateResponseDTO> getAllBaseRate();
+
+    @POST
+    @Path("/da_bookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request);
+
     @PUT
     @Path("/da_authorizeBookLoan")
     @Consumes(MediaType.APPLICATION_JSON)

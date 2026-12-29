@@ -3,7 +3,7 @@ package com.teresol.dataaccess.ms.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-@JsonInclude(JsonInclude.Include.NON_EMPTY)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class SystemDateResponseDTO {
 
     private String todayDate;
@@ -11,7 +11,7 @@ public class SystemDateResponseDTO {
     private String yesterdayDate;
     private String updatedBy;
     private String errorMessage;
-    private Boolean mBoolean;
+    private boolean mBoolean;
 
     public static SystemDateResponseDTO error(String message) {
         SystemDateResponseDTO dto = new SystemDateResponseDTO();

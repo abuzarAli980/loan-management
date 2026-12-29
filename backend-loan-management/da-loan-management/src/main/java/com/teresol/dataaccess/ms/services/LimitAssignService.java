@@ -21,7 +21,6 @@ public class LimitAssignService {
     @Inject
     Datasources datasources;
 
-    // Read
     public LimitAssignResponseDTO getLimit(LimitAssignRequestDTO request) throws SQLException, LimitException {
         validateAccount(request);
         try (Connection connection = datasources.getConnection();
@@ -34,20 +33,17 @@ public class LimitAssignService {
             statement.setString(5, request.getCheckDigit());
 
             try (ResultSet result = statement.executeQuery()) {
-                // MAX with COALESCE always returns exactly one row
                 result.next();
                 LimitAssignResponseDTO limit = new LimitAssignResponseDTO();
                 limit.setLimitAmount(result.getBigDecimal("LIMIT_AMOUNT"));
                 limit.setUtilizedLimit(result.getBigDecimal("UTILIZED_LIMIT"));
                 limit.setOutstandingLimit(result.getBigDecimal("OUTSTANDING_LIMIT"));
-                limit.setErrorMessage(null);
                 limit.setmBoolean(false);
                 return limit;
             }
         }
     }
 
-    // Update
     public void updateLimit(UpdateLimitRequestDTO request) throws SQLException, LimitException {
         validateUpdate(request);
         BigDecimal newLimit = request.getLimitAmount();

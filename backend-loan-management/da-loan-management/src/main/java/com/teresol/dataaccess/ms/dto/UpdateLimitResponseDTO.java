@@ -3,7 +3,6 @@ package com.teresol.dataaccess.ms.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class UpdateLimitResponseDTO {
-
     private String errorMessage;
     private boolean mBoolean;
 
@@ -37,5 +36,9 @@ public class UpdateLimitResponseDTO {
 
     public void setmBoolean(boolean mBoolean) {
         this.mBoolean = mBoolean;
+    }
+
+    public static UpdateLimitResponseDTO error(String errorMessage) {
+        return new UpdateLimitResponseDTO(errorMessage);
     }
 }

@@ -1,5 +1,7 @@
 package com.teresol.core.api.services;
 
+import java.util.List;
+
 import com.teresol.core.api.dto.LimitAssignRequestDTO;
 import com.teresol.core.api.dto.LimitAssignResponseDTO;
 import com.teresol.core.api.dto.UpdateLimitRequestDTO;
@@ -8,8 +10,8 @@ import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import java.util.List;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logging.Logger;
 
 @RequestScoped
 public class LimitAssignService {
@@ -18,13 +20,24 @@ public class LimitAssignService {
     @RestClient
     LoanDataAccessClient dataAccessClient;
 
-    // Read
+    @Inject
+    Logger logger;
+
     public List<LimitAssignResponseDTO> getLimit(LimitAssignRequestDTO request) {
-        return dataAccessClient.getLimit(request);
+        try {
+            return dataAccessClient.getLimit(request);
+        } catch (Exception e) {
+            logger.error("Unable to retrieve limit from data access", e);
+            return List.of(new LimitAssignResponseDTO("Unable to fetch limit"));
+        }
     }
 
-    // Update
     public List<UpdateLimitResponseDTO> updateLimit(UpdateLimitRequestDTO request) {
-        return dataAccessClient.updateLimit(request);
+        try {
+            return dataAccessClient.updateLimit(request);
+        } catch (Exception e) {
+            logger.error("Unable to update limit through data access", e);
+            return List.of(UpdateLimitResponseDTO.error("Unable to update limit"));
+        }
     }
 }

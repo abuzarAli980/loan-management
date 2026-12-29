@@ -1,5 +1,6 @@
 package com.teresol.dataaccess.ms.web;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.ArrayList;
@@ -19,7 +20,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.core.MediaType;
-
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.jboss.logging.Logger;
 
@@ -37,6 +37,9 @@ public class MainResource {
 
     @Inject
     SetDateService setDateService;
+
+    @Inject
+    LoanBookService loanBookService;
 
     @Inject
     LimitAssignService limitAssignService;
@@ -298,5 +301,120 @@ public class MainResource {
             RejectCancelLoanReqDto request) {
         return ApiResponseFactory.loanDecisionReply(
                 "reject cancel loan", () -> authService.rejectCancelLoan(request), logger, utility);
+    }
+  @GET
+  @Path("/da_getAccountTitle")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<AccountTitleResponseDTO> getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+      if (!isValidAccount(request)) {
+          return List.of(AccountTitleResponseDTO.error("Invalid Parameters"));
+      }
+      try {
+          return List.of(loanBookService.getAccountTitle(request));
+      } catch (Exception e) {
+          logger.error("Exception in da_getAccountTitle", e);
+          return List.of(AccountTitleResponseDTO.error("Unable to fetch data"));
+      }
+  }
+
+  @GET
+  @Path("/da_getLimitsInfo")
+  @Produces(MediaType.APPLICATION_JSON)
+    public List<LimitsInfoResponseDTO> getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+        if (!isValidAccount(request)) {
+            return List.of(LimitsInfoResponseDTO.error("Invalid Parameters"));
+        }
+        try {
+            return List.of(loanBookService.getLimitsInfo(request));
+        } catch (Exception e) {
+            logger.error("Exception in da_getLimitsInfo", e);
+            return List.of(LimitsInfoResponseDTO.error("Unable to fetch data"));
+        }
+    }
+
+  @GET
+  @Path("/da_getAllBaseRate")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<BaseRateResponseDTO> getAllBaseRate() {
+    try {
+      return loanBookService.getAllBaseRate();
+    } catch (Exception e) {
+      logger.error("Exception in da_getAllBaseRate", e);
+      return List.of(BaseRateResponseDTO.error("Unable to fetch base rates"));
+    }
+  }
+
+  @POST
+  @Path("/da_bookLoan")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  @Blocking
+  @Operation(summary = "Book a new loan")
+    public List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request) {
+        String error = validateBookLoan(request);
+        if (error != null) {
+            return List.of(BookLoanResponseDTO.error(error));
+        }
+        try {
+            return List.of(loanBookService.bookLoan(request));
+        } catch (Exception e) {
+            logger.error("Exception in da_bookLoan", e);
+            return List.of(BookLoanResponseDTO.error("Unable to book loan"));
+        }
+    }
+
+    private String validateBookLoan(BookLoanRequestDTO r) {
+    if (r == null) {
+      return "Request body is required";
+      }
+    if (!matches(r.getBranchCode(), "[0-9]{4}") || !matches(r.getAccountType(), "[0-9]{4}")
+        || !matches(r.getCustomerNo(), "[0-9]{6}") || !matches(r.getRunNumber(), "[0-9]{2}")
+        || !matches(r.getCheckDigit(), "[0-9]")) {
+      return "branchCode (4), accountType (4), customerNo (6), runNumber (2) and checkDigit (1) must be digits";
+    }
+    if (isBlankOrLong(r.getUserId(), 30)) {
+      return "userId is required, at most 30 characters";
+    }
+    if (isBlankOrLong(r.getDocumentRefNo(), 12)) {
+      return "documentRefNo is required, at most 12 characters";
+    }
+    if (isBlankOrLong(r.getRemarks(), 250)) {
+      return "remarks is required, at most 250 characters";
+    }
+    BigDecimal amount = r.getDealAmount();
+    if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2
+        || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
+      return "dealAmount must be above 0, with at most 12 digits and 2 decimals";
+    }
+    if (r.getNoOfDays() == null || r.getNoOfDays() < 1 || r.getNoOfDays() > 999) {
+      return "noOfDays must be between 1 and 999";
+    }
+    if (isBlankOrLong(r.getBaseType(), 30)) {
+      return "baseType is required";
+    }
+    BigDecimal spread = r.getSpreadRate();
+    if (spread == null || spread.signum() < 0 || spread.stripTrailingZeros().scale() > 2
+        || spread.compareTo(new BigDecimal("99.99")) > 0) {
+      return "spreadRate must be between 0 and 99.99, with at most 2 decimals";
+    }
+    return null;
+  }
+
+    private boolean matches(String value, String regex) {
+    return value != null && value.matches(regex);
+    }
+
+    private boolean isBlankOrLong(String value, int max) {
+    return value == null || value.isBlank() || value.length() > max;
+    }
+
+    private boolean isValidAccount(LoanBookRequestDTO request) {
+        return request != null && isDigits(request.getBranchCode()) && isDigits(request.getAccountType())
+        && isDigits(request.getCustomerNo()) && isDigits(request.getRunNumber())
+        && isDigits(request.getCheckDigit());
+    }
+
+    private boolean isDigits(String value) {
+    return value != null && value.matches("[0-9]{1,10}");
     }
 }

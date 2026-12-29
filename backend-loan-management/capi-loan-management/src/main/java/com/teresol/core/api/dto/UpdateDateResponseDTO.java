@@ -15,6 +15,10 @@ public class UpdateDateResponseDTO {
         this.mBoolean = true;
     }
 
+    public static UpdateDateResponseDTO error(String errorMessage) {
+        return new UpdateDateResponseDTO(errorMessage);
+    }
+
     public String getErrorMessage() {
         return errorMessage;
     }
@@ -31,4 +35,5 @@ public class UpdateDateResponseDTO {
     public void setmBoolean(boolean mBoolean) {
         this.mBoolean = mBoolean;
     }
+
 }
