@@ -1,8 +1,9 @@
 "use strict";
 
 // Middleware 2: Loads the authenticated user's operational profile (branchCode,
-// branchDate, userGroup, allActivities / user_rights) from the backend adapter
-// and verifies the user is allowed to execute the requested UseCase right.
+// branchName, userId, branchDate, lastSignOnDate, allActivities / user_rights)
+// from the backend adapter and verifies the user is allowed to execute the
+// requested UseCase right.
 //
 // Important security principle:
 //   `branchCode` and `userId` ALWAYS come from this trusted profile lookup —

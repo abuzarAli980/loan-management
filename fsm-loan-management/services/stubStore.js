@@ -172,13 +172,8 @@ const stubStore = {
       branchCode: user.branchCode,
       branchName: user.branchName,
       userId: user.userId,
-      userName: user.userName,
-      userGroup: user.userGroup,
       branchDate: getBranchDate(user.branchCode),
       lastSignOnDate: user.lastSignOnDate,
-      subBranchCode: user.branchCode,
-      ipAddress: "127.0.0.1",
-      modules: [{ moduleCode: "CREDITMGMT" }],
       allActivities: [...user.allActivities],
     };
   },

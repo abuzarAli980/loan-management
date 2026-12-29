@@ -157,7 +157,7 @@ const actions = {
 const mutations = {
   setMockSession(
     state,
-    { branchCode, branchName, userId, userName, userGroup, allActivities, branchDate, lastSignOnDate }
+    { branchCode, branchName, userId, allActivities, branchDate, lastSignOnDate }
   ) {
     state.isLoggedIn = true;
     state.header.loginBranch = padLeadingZeros(branchCode, 4);
@@ -167,11 +167,8 @@ const mutations = {
       branchCode: state.header.loginBranch,
       branchName: branchName || "",
       userId,
-      userName: userName || userId,
-      userGroup: userGroup || "",
       branchDate,
       lastSignOnDate,
-      modules: [{ moduleCode: "CREDITMGMT" }],
       allActivities: Array.isArray(allActivities) ? [...allActivities] : [],
     };
     sessionStorage.setItem(
@@ -218,8 +215,6 @@ const mutations = {
     state.header.loginBranch = padLeadingZeros(val.branchCode, 4);
     state.header.loginBranchDate = val.branchDate;
     state.header.loginUserId = val.userId;
-    state.header.subBranchCode = val.subBranchCode;
-    state.header.loginUserIp = val.ipAddress || "127.0.0.1";
   },
   saveRoute(state, val) { state.route = val; },
   saveIpAddress(state, val) { state.header.loginUserIp = val; },
