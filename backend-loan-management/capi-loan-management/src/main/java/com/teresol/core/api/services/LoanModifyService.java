@@ -8,8 +8,6 @@ import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.core.GenericType;
-import jakarta.ws.rs.core.Response;
 import java.util.List;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
@@ -36,18 +34,7 @@ public class LoanModifyService {
         }
 
         logger.infof("Retrieving loan details for %s/%s", loanNo, loanYear);
-        try (Response dataAccessResponse = dataAccessClient.getLoanModifyInfo(request)) {
-            if (dataAccessResponse.getStatus() == Response.Status.OK.getStatusCode()) {
-                return dataAccessResponse.readEntity(new GenericType<List<LoanModifyGetResponseDTO>>() {});
-            }
-
-            logger.errorf("Loan modification data access request failed with HTTP status %d",
-                    dataAccessResponse.getStatus());
-            if (dataAccessResponse.getStatus() == Response.Status.NOT_FOUND.getStatusCode()) {
-                return getErrorResponse("Loan " + loanNo + "/" + loanYear + " was not found or is not active");
-            }
-            return getErrorResponse("Unable to retrieve loan details");
-        }
+        return dataAccessClient.getLoanModifyInfo(request);
     }
 
     public List<LoanModifyPostResponseDTO> postLoanModifyInfo(LoanModifyPostRequestDTO request) {
@@ -62,15 +49,7 @@ public class LoanModifyService {
         }
 
         logger.infof("Posting loan modification for %s/%s", loanNo, request.getLoanYear());
-        try (Response response = dataAccessClient.postLoanModifyInfo(request)) {
-            if (response.getStatus() == Response.Status.OK.getStatusCode()) {
-                return response.readEntity(new GenericType<List<LoanModifyPostResponseDTO>>() {});
-            }
-
-            logger.errorf("Loan modification data access request failed with HTTP status %d",
-                    response.getStatus());
-            return postErrorResponse("Unable to modify loan");
-        }
+        return dataAccessClient.postLoanModifyInfo(request);
     }
 
     private List<LoanModifyPostResponseDTO> postErrorResponse(String message) {

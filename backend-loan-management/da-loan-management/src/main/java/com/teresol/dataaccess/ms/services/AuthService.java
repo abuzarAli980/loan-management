@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
 import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
@@ -27,20 +28,20 @@ public class AuthService {
     Datasources datasources;
 
     public List<LoanListResDto> getLoanList(LoanListReqDto request) throws Exception {
-        if (request == null || request.getLoanOption() == null) {
-            throw new IllegalArgumentException("loanOption is required");
-        }
-        if (request.getAuthStatus() == null) {
-            throw new IllegalArgumentException("authStatus is required");
-        }
+        String loanOption = requireOneOf(
+                request == null ? null : request.getLoanOption(),
+                "loanOption", "BOOK", "MODIFY", "CANCEL");
+        String authStatus = requireOneOf(
+                request == null ? null : request.getAuthStatus(),
+                "authStatus", "PENDING", "AUTHORIZED", "REJECTED");
 
         List<LoanListResDto> results = new ArrayList<>();
         String sql = authorizeLoan.getLoanListSql();
 
         try (Connection connection = datasources.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, request.getLoanOption());
-            statement.setString(2, request.getAuthStatus());
+            statement.setString(1, loanOption);
+            statement.setString(2, authStatus);
 
             try (ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) {
@@ -62,7 +63,7 @@ public class AuthService {
             if (results.isEmpty()) {
                 LoanListResDto response = new LoanListResDto();
                 response.setErrorMessage("No loan found for the supplied loanOption and authStatus");
-                response.setMBoolean(false);
+                response.setMBoolean(true);
                 results.add(response);
             }
         }
@@ -71,16 +72,16 @@ public class AuthService {
     }
 
     public List<GlAccountResDto> getGlAccounts(GlAccountReqDto request) throws Exception {
-        if (request == null || request.getBranchCode() == null) {
-            throw new IllegalArgumentException("branchCode is required");
-        }
+        String branchCode = requirePattern(
+                request == null ? null : request.getBranchCode(),
+                "branchCode", "[A-Za-z0-9]{1,4}", "must be 1 to 4 letters or digits");
 
         List<GlAccountResDto> results = new ArrayList<>();
         String sql = authorizeLoan.getGlAccountsSql();
 
         try (Connection connection = datasources.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, request.getBranchCode());
+            statement.setString(1, branchCode);
 
             try (ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) {
@@ -97,24 +98,30 @@ public class AuthService {
             }
         }
 
+        if (results.isEmpty()) {
+            GlAccountResDto response = new GlAccountResDto();
+            response.setErrorMessage("No GL accounts found for the supplied branchCode");
+            response.setMBoolean(true);
+            results.add(response);
+        }
         return results;
     }
 
     public List<LoanInfoResDto> getLoanInfo(LoanInfoReqDto request) throws Exception {
-        if (request == null || request.getLoanNo() == null) {
-            throw new IllegalArgumentException("Loan No is required");
-        }
-        if (request == null || request.getLoanYear() == null) {
-            throw new IllegalArgumentException("Loan Year is required");
-        }
+        String loanNo = requirePattern(
+                request == null ? null : request.getLoanNo(),
+                "loanNo", "[0-9]{4}", "must contain exactly four digits");
+        String loanYear = requirePattern(
+                request == null ? null : request.getLoanYear(),
+                "loanYear", "[0-9]{4}", "must contain exactly four digits");
 
         List<LoanInfoResDto> results = new ArrayList<>();
         String sql = authorizeLoan.getLoanInfoSql();
 
         try (Connection connection = datasources.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, request.getLoanNo());
-            statement.setString(2, request.getLoanYear());
+            statement.setString(1, loanNo);
+            statement.setString(2, loanYear);
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
@@ -140,7 +147,7 @@ public class AuthService {
                 } else {
                     LoanInfoResDto response = new LoanInfoResDto();
                     response.setErrorMessage("No loan found for the supplied loan no and loan year");
-                    response.setMBoolean(false);
+                    response.setMBoolean(true);
                     results.add(response);
                 }
             }
@@ -154,20 +161,26 @@ public class AuthService {
         if (request == null) {
             throw new IllegalArgumentException("Request is required");
         }
-        if (request.getLoanNo() == null
-                || request.getLoanYear() == null
-                || request.getAuthBy() == null || request.getAuthBy().isBlank()
-                || request.getAuthAt() == null
-                || request.getNarration2() == null
-                || request.getBranchCode() == null
-                || request.getIden() == null
-                || request.getAccountType() == null
-                || request.getCustomerNo() == null
-                || request.getRunNumber() == null
-                || request.getCheckDigit() == null
-                || request.getLoanAmount() == null) {
-            throw new IllegalArgumentException(
-                    "loanNo, loanYear, authBy, authAt, narration2, branchCode, iden, accountType, customerNo, runNumber, checkDigit, and loanAmount are required");
+        requireNonBlank(request.getAuthBy(), "authBy");
+        requireNonBlank(request.getNarration2(), "narration2");
+        requireNonBlank(request.getBranchCode(), "branchCode");
+        requireNonBlank(request.getIden(), "iden");
+        requireNonBlank(request.getAccountType(), "accountType");
+        requireNonBlank(request.getCustomerNo(), "customerNo");
+        requireNonBlank(request.getRunNumber(), "runNumber");
+        requireNonBlank(request.getCheckDigit(), "checkDigit");
+        if (request.getAuthAt() == null) {
+            throw new IllegalArgumentException("authAt is required");
+        }
+        if (request.getLoanAmount() == null) {
+            throw new IllegalArgumentException("loanAmount is required");
+        }
+        requirePattern(request.getLoanNo(), "loanNo", "[0-9]{4}", "must contain exactly four digits");
+        requirePattern(request.getLoanYear(), "loanYear", "[0-9]{4}", "must contain exactly four digits");
+        validateAccountKey(request.getBranchCode(), request.getAccountType(), request.getCustomerNo(),
+                request.getRunNumber(), request.getCheckDigit());
+        if (request.getLoanAmount().signum() <= 0) {
+            throw new IllegalArgumentException("loanAmount must be greater than zero");
         }
 
         try (Connection connection = datasources.getConnection()) {
@@ -245,6 +258,9 @@ public class AuthService {
             throw new IllegalArgumentException(
                     "loanNo, loanYear, noOfDays, documentRefNo, remarks, authBy, and authAt are required");
         }
+        validateHistoryRequest(historyValues(
+                request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
+                request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt()));
 
         try (Connection connection = datasources.getConnection()) {
             int loanRows;
@@ -284,6 +300,7 @@ public class AuthService {
 
     @Transactional(rollbackOn = Exception.class)
     public LoanDecisionResDto authorizeCancelLoan(AuthCancelLoanReqDto request) throws Exception {
+        requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
         FinancialValues financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
@@ -327,6 +344,7 @@ public class AuthService {
 
     @Transactional(rollbackOn = Exception.class)
     public LoanDecisionResDto rejectBookLoan(RejectBookLoanReqDto request) throws Exception {
+        requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
         FinancialValues financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
@@ -375,6 +393,7 @@ public class AuthService {
 
     @Transactional(rollbackOn = Exception.class)
     public LoanDecisionResDto rejectModifyLoan(RejectModifyLoanReqDto request) throws Exception {
+        requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
         validateHistoryRequest(history);
@@ -391,6 +410,7 @@ public class AuthService {
 
     @Transactional(rollbackOn = Exception.class)
     public LoanDecisionResDto rejectCancelLoan(RejectCancelLoanReqDto request) throws Exception {
+        requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
         FinancialValues financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
@@ -442,16 +462,15 @@ public class AuthService {
 
     private void validateFinancialRequest(FinancialValues request) {
         validateHistoryRequest(request.history());
-        if (request.narration2() == null || request.narration2().isBlank()
-                || request.branchCode() == null || request.branchCode().isBlank()
-                || request.iden() == null || request.iden().isBlank()
-                || request.accountType() == null || request.accountType().isBlank()
-                || request.customerNo() == null || request.customerNo().isBlank()
-                || request.runNumber() == null || request.runNumber().isBlank()
-                || request.checkDigit() == null || request.checkDigit().isBlank()
-                || request.loanAmount() == null) {
-            throw new IllegalArgumentException(
-                    "narration2, branchCode, iden, accountType, customerNo, runNumber, checkDigit, and loanAmount are required");
+        requireNonBlank(request.narration2(), "narration2");
+        requireNonBlank(request.iden(), "iden");
+        if (request.loanAmount() == null) {
+            throw new IllegalArgumentException("loanAmount is required");
+        }
+        validateAccountKey(request.branchCode(), request.accountType(), request.customerNo(),
+                request.runNumber(), request.checkDigit());
+        if (request.loanAmount().signum() <= 0) {
+            throw new IllegalArgumentException("loanAmount must be greater than zero");
         }
     }
 
@@ -469,6 +488,52 @@ public class AuthService {
             throw new IllegalArgumentException(
                     "loanNo, loanYear, noOfDays, documentRefNo, remarks, authBy, and authAt are required");
         }
+        requirePattern(request.loanNo(), "loanNo", "[0-9]{4}", "must contain exactly four digits");
+        requirePattern(request.loanYear(), "loanYear", "[0-9]{4}", "must contain exactly four digits");
+        if (request.noOfDays() <= 0) {
+            throw new IllegalArgumentException("noOfDays must be greater than zero");
+        }
+    }
+
+    private static void requireRequest(Object request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
+        }
+    }
+
+    private static void requireNonBlank(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+    }
+
+    private static void validateAccountKey(
+            String branchCode, String accountType, String customerNo, String runNumber, String checkDigit) {
+        requirePattern(branchCode, "branchCode", "[A-Za-z0-9]{1,4}", "must be 1 to 4 letters or digits");
+        requirePattern(accountType, "accountType", "[0-9]{1,10}", "must contain 1 to 10 digits");
+        requirePattern(customerNo, "customerNo", "[0-9]{1,10}", "must contain 1 to 10 digits");
+        requirePattern(runNumber, "runNumber", "[0-9]{1,10}", "must contain 1 to 10 digits");
+        requirePattern(checkDigit, "checkDigit", "[0-9]{1,10}", "must contain 1 to 10 digits");
+    }
+
+    private static String requireOneOf(String value, String field, String... allowedValues) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        for (String allowedValue : allowedValues) {
+            if (allowedValue.equals(normalized)) {
+                return normalized;
+            }
+        }
+        throw new IllegalArgumentException(field + " must be one of: " + String.join(", ", allowedValues));
+    }
+
+    private static String requirePattern(String value, String field, String pattern, String requirement) {
+        if (value == null || !value.trim().matches(pattern)) {
+            throw new IllegalArgumentException(field + " " + requirement);
+        }
+        return value.trim();
     }
 
     private int insertHistory(Connection connection, String sql, HistoryValues request) throws Exception {

@@ -3,6 +3,7 @@ package com.teresol.core.api.dto;
 import java.math.BigDecimal;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class LimitAssignResponseDTO {
@@ -10,13 +11,15 @@ public class LimitAssignResponseDTO {
     private BigDecimal limitAmount;
     private BigDecimal utilizedLimit;
     private BigDecimal outstandingLimit;
-    private String message;
+    private String errorMessage;
+    private boolean mBoolean;
 
     public LimitAssignResponseDTO() {
     }
 
-    public LimitAssignResponseDTO(String message) {
-        this.message = message;
+    public LimitAssignResponseDTO(String errorMessage) {
+        this.errorMessage = errorMessage;
+        this.mBoolean = true;
     }
 
     public BigDecimal getLimitAmount() {
@@ -43,11 +46,20 @@ public class LimitAssignResponseDTO {
         this.outstandingLimit = outstandingLimit;
     }
 
-    public String getMessage() {
-        return message;
+    public String getErrorMessage() {
+        return errorMessage;
     }
 
-    public void setMessage(String message) {
-        this.message = message;
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    @JsonProperty("mBoolean")
+    public boolean ismBoolean() {
+        return mBoolean;
+    }
+
+    public void setmBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
     }
 }

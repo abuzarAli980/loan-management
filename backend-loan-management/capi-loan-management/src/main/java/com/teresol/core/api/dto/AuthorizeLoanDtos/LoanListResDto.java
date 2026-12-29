@@ -2,7 +2,9 @@ package com.teresol.core.api.dto.AuthorizeLoanDtos;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.teresol.core.api.util.Table;
+import com.teresol.core.api.util.ResponseParam;
 
 public class LoanListResDto {
     @Table(column = "loan_no")
@@ -36,6 +38,9 @@ public class LoanListResDto {
     private String authStatus;
 
     private String errorMessage;
+
+    @ResponseParam(name = "mBoolean")
+    private boolean mBoolean;
 
     public String getLoanNo() {
         return loanNo;
@@ -125,5 +130,13 @@ public class LoanListResDto {
         this.errorMessage = errorMessage; 
     }
 
+    @JsonProperty("mBoolean")
+    public boolean isMBoolean() {
+        return mBoolean;
+    }
+
+    public void setMBoolean(boolean mBoolean) {
+        this.mBoolean = mBoolean;
+    }
 }
 

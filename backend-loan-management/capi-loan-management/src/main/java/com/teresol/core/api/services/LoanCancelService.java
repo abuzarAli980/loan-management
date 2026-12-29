@@ -8,9 +8,6 @@ import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.core.GenericType;
-import jakarta.ws.rs.core.Response;
 import java.util.List;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
@@ -29,21 +26,14 @@ public class LoanCancelService {
         String loanNo = request == null || request.getLoanNo() == null ? "" : request.getLoanNo().trim();
         String loanYear = request == null || request.getLoanYear() == null ? "" : request.getLoanYear().trim();
         if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
-            throw new BadRequestException("loan_no and loan_year must each contain four digits");
-        }
-
-        logger.infof("Retrieving loan cancellation details for %s/%s", loanNo, loanYear);
-        try (Response response = dataAccessClient.getLoanCancelInfo(request)) {
-            if (response.getStatus() == Response.Status.OK.getStatusCode()) {
-                return response.readEntity(new GenericType<List<LoanCancelGetResponseDTO>>() {});
-            }
-
-            logger.errorf("Loan cancellation data access request failed with HTTP status %d", response.getStatus());
             LoanCancelGetResponseDTO error = new LoanCancelGetResponseDTO();
-            error.setErrorMessage("Unable to retrieve loan details");
+            error.setErrorMessage("loan_no and loan_year must each contain four digits");
             error.setmBoolean(true);
             return List.of(error);
         }
+
+        logger.infof("Retrieving loan cancellation details for %s/%s", loanNo, loanYear);
+        return dataAccessClient.getLoanCancelInfo(request);
     }
 
     public List<LoanCancelPostResponseDTO> postLoanCancelInfo(LoanCancelPostRequestDTO request) {
@@ -58,15 +48,7 @@ public class LoanCancelService {
         }
 
         logger.infof("Posting loan cancellation for %s/%s", loanNo, request.getLoanYear());
-        try (Response response = dataAccessClient.postLoanCancelInfo(request)) {
-            if (response.getStatus() == Response.Status.OK.getStatusCode()) {
-                return response.readEntity(new GenericType<List<LoanCancelPostResponseDTO>>() {});
-            }
-
-            logger.errorf("Loan cancellation data access request failed with HTTP status %d",
-                    response.getStatus());
-            return postErrorResponse("Unable to cancel loan");
-        }
+        return dataAccessClient.postLoanCancelInfo(request);
     }
 
     private List<LoanCancelPostResponseDTO> postErrorResponse(String message) {

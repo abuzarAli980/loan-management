@@ -1,22 +1,24 @@
 package com.teresol.core.api.web;
 
 import com.teresol.core.api.dto.*;
+import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
 import com.teresol.core.api.services.*;
 
-import com.teresol.core.api.util.Utility;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
-import jakarta.ws.rs.core.Response;
-import jakarta.validation.Valid;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.jboss.logging.Logger;
 
 @Path("/capi")
@@ -43,9 +45,6 @@ public class MainResource {
     @Inject
     Logger logger;
 
-    @Inject
-    Utility utility;
-
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/getLoansInfo-LoanModify")
@@ -71,9 +70,11 @@ public class MainResource {
     public List<LoanInquireGetResponseDTO> getLoanInquireInfo(
             @BeanParam LoanInquireGetRequestDTO loanInquireGetRequestDTO) {
         logger.info("Inside getLoanInquireInfo: " + loanInquireGetRequestDTO);
-        if (loanInquireGetRequestDTO == null || loanInquireGetRequestDTO.getLoanNo() == null || loanInquireGetRequestDTO.getLoanYear() == null) {
+        if (loanInquireGetRequestDTO == null
+                || !isFourDigits(loanInquireGetRequestDTO.getLoanNo())
+                || !isFourDigits(loanInquireGetRequestDTO.getLoanYear())) {
             LoanInquireGetResponseDTO response = new LoanInquireGetResponseDTO();
-            response.setErrorMessage("Loan No. and Loan Year are required");
+            response.setErrorMessage("loan_no and loan_year must each contain four digits");
             response.setmBoolean(true);
             return List.of(response);
         }
@@ -102,44 +103,52 @@ public class MainResource {
     @GET
     @Path("/auth_getLoanList")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<LoanListResDto> getLoanList(@BeanParam @Valid LoanListReqDto request) {
-        if (request.getLoanOption() != null) {
-            return authService.getLoanList(request);
+    public List<LoanListResDto> getLoanList(@BeanParam LoanListReqDto request) {
+        if (request == null || !isOneOf(request.getLoanOption(), "BOOK", "MODIFY", "CANCEL")
+                || !isOneOf(request.getAuthStatus(), "PENDING", "AUTHORIZED", "REJECTED")) {
+            LoanListResDto error = new LoanListResDto();
+            error.setErrorMessage("loan_option and auth_status must be valid values");
+            error.setMBoolean(true);
+            return List.of(error);
         }
-        if (request.getAuthStatus() != null) {
-            return authService.getLoanList(request);
-        }
-        throw new BadRequestException("Invalid request parameters");
+        return authService.getLoanList(request);
     }
 
     @GET
     @Path("/auth_getGlAccounts")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<GlAccountResDto> getGlAccounts(@BeanParam @Valid GlAccountReqDto request) {
-        if (request.getBranchCode() != null) {
-            return authService.getGlAccounts(request);
+    public List<GlAccountResDto> getGlAccounts(@BeanParam GlAccountReqDto request) {
+        if (request == null || request.getBranchCode() == null
+                || !request.getBranchCode().trim().matches("[A-Za-z0-9]{1,4}")) {
+            GlAccountResDto error = new GlAccountResDto();
+            error.setErrorMessage("branch_code must be 1 to 4 letters or digits");
+            error.setMBoolean(true);
+            return List.of(error);
         }
-        throw new BadRequestException("Invalid request parameters");
+        request.setBranchCode(request.getBranchCode().trim());
+        return authService.getGlAccounts(request);
     }
 
     @GET
     @Path("/auth_getLoanInfo")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<LoanInfoResDto> getLoanInfo(@BeanParam @Valid LoanInfoReqDto request) {
-        if (request.getLoanNo() != null) {
-            return authService.getLoanInfo(request);
+    public List<LoanInfoResDto> getLoanInfo(@BeanParam LoanInfoReqDto request) {
+        if (request == null || !isFourDigits(request.getLoanNo()) || !isFourDigits(request.getLoanYear())) {
+            LoanInfoResDto error = new LoanInfoResDto();
+            error.setErrorMessage("loan_no and loan_year must each contain four digits");
+            error.setMBoolean(true);
+            return List.of(error);
         }
-        if (request.getLoanYear() != null) {
-            return authService.getLoanInfo(request);
-        }
-        throw new BadRequestException("Invalid request parameters");
+        request.setLoanNo(request.getLoanNo().trim());
+        request.setLoanYear(request.getLoanYear().trim());
+        return authService.getLoanInfo(request);
     }
 
     @PUT
     @Path("/authorizeBookLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response authorizeBookLoan(@Valid AuthBookReqDto request) {
+    public List<LoanDecisionResDto> authorizeBookLoan(AuthBookReqDto request) {
         return authService.authorizeBookLoan(request);
     }
 
@@ -147,7 +156,7 @@ public class MainResource {
     @Path("/authorizeModifyLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response authorizeModifyLoan(@Valid AuthModifyReqDto request) {
+    public List<LoanDecisionResDto> authorizeModifyLoan(AuthModifyReqDto request) {
         return authService.authorizeModifyLoan(request);
     }
 
@@ -155,7 +164,7 @@ public class MainResource {
     @Path("/authorizeCancelLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response authorizeCancelLoan(@Valid AuthCancelLoanReqDto request) {
+    public List<LoanDecisionResDto> authorizeCancelLoan(AuthCancelLoanReqDto request) {
         return authService.authorizeCancelLoan(request);
     }
 
@@ -163,7 +172,7 @@ public class MainResource {
     @Path("/rejectBookLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response rejectBookLoan(@Valid RejectBookLoanReqDto request) {
+    public List<LoanDecisionResDto> rejectBookLoan(RejectBookLoanReqDto request) {
         return authService.rejectBookLoan(request);
     }
 
@@ -171,7 +180,7 @@ public class MainResource {
     @Path("/rejectModifyLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response rejectModifyLoan(@Valid RejectModifyLoanReqDto request) {
+    public List<LoanDecisionResDto> rejectModifyLoan(RejectModifyLoanReqDto request) {
         return authService.rejectModifyLoan(request);
     }
 
@@ -179,7 +188,7 @@ public class MainResource {
     @Path("/rejectCancelLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response rejectCancelLoan(@Valid RejectCancelLoanReqDto request) {
+    public List<LoanDecisionResDto> rejectCancelLoan(RejectCancelLoanReqDto request) {
         return authService.rejectCancelLoan(request);
     }
 
@@ -190,7 +199,12 @@ public class MainResource {
     @APIResponse(responseCode = "200", description = "System date", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = SystemDateResponseDTO.class)))
     @APIResponse(responseCode = "400", description = "Branch code is invalid")
     public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
-        logger.info("Inside getSystemDate, branchCode: " + requestDTO.getBranchCode());
+        String branchCode = requestDTO == null ? null : requestDTO.getBranchCode();
+        logger.info("Inside getSystemDate, branchCode: " + branchCode);
+        if (branchCode == null || !branchCode.trim().matches("[A-Za-z0-9]{1,4}")) {
+            return List.of(SystemDateResponseDTO.error("branchCode must be 1 to 4 letters or digits"));
+        }
+        requestDTO.setBranchCode(branchCode.trim());
         return setDateService.getSystemDate(requestDTO);
     }
 
@@ -199,7 +213,7 @@ public class MainResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Update the system date for a branch")
-    public Response updateSystemDate(UpdateDateRequestDTO request) {
+    public List<UpdateDateResponseDTO> updateSystemDate(UpdateDateRequestDTO request) {
         logger.info("Inside updateSystemDate");
         return setDateService.updateSystemDate(request);
     }
@@ -208,7 +222,7 @@ public class MainResource {
     @Path("/getLimit")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Get the assigned limit of a customer account")
-    public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
+    public List<LimitAssignResponseDTO> getLimit(@BeanParam LimitAssignRequestDTO request) {
         logger.info("Inside getLimit");
         return limitAssignService.getLimit(request);
     }
@@ -218,9 +232,25 @@ public class MainResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Update the limit amount of a customer account")
-    public Response updateLimit(UpdateLimitRequestDTO request) {
+    public List<UpdateLimitResponseDTO> updateLimit(UpdateLimitRequestDTO request) {
         logger.info("Inside updateLimit");
         return limitAssignService.updateLimit(request);
+    }
+
+    private boolean isFourDigits(String value) {
+        return value != null && value.trim().matches("[0-9]{4}");
+    }
+
+    private boolean isOneOf(String value, String... allowedValues) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        for (String allowedValue : allowedValues) {
+            if (allowedValue.equalsIgnoreCase(value.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
