@@ -1,5 +1,5 @@
 package com.teresol.core.api.services;
-import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
+import com.teresol.core.api.dto.authorize.*;
 
 import java.util.List;
 
@@ -29,5 +29,29 @@ public class AuthService {
     public List<LoanInfoResDto> getLoanInfo(
             LoanInfoReqDto request) {
         return loanDataAccessClientObj.getLoanInfo(request);
+    }
+
+    public List<LoanDecisionResDto> authorizeBookLoan(AuthBookReqDto request) {
+        return loanDataAccessClientObj.authorizeBookLoan(request);
+    }
+
+    public List<LoanDecisionResDto> authorizeModifyLoan(AuthModifyReqDto request) {
+        return loanDataAccessClientObj.authorizeModifyLoan(request);
+    }
+
+    public List<LoanDecisionResDto> authorizeCancelLoan(AuthCancelLoanReqDto request) {
+        return loanDataAccessClientObj.authorizeCancelLoan(request);
+    }
+
+    public List<LoanDecisionResDto> rejectBookLoan(RejectBookLoanReqDto request) {
+        return loanDataAccessClientObj.rejectBookLoan(request);
+    }
+
+    public List<LoanDecisionResDto> rejectModifyLoan(RejectModifyLoanReqDto request) {
+        return loanDataAccessClientObj.rejectModifyLoan(request);
+    }
+
+    public List<LoanDecisionResDto> rejectCancelLoan(RejectCancelLoanReqDto request) {
+        return loanDataAccessClientObj.rejectCancelLoan(request);
     }
 }

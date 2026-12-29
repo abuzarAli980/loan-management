@@ -1,16 +1,13 @@
 package com.teresol.core.api.services;
 
-import com.teresol.core.api.dto.LoanModifyGetRequestDTO;
-import com.teresol.core.api.dto.LoanModifyGetResponseDTO;
+import com.teresol.core.api.dto.loan.LoanModifyGetRequestDTO;
+import com.teresol.core.api.dto.loan.LoanModifyGetResponseDTO;
+import com.teresol.core.api.dto.loan.LoanModifyPostRequestDTO;
+import com.teresol.core.api.dto.loan.LoanModifyPostResponseDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.GenericType;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import java.util.List;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
@@ -26,27 +23,46 @@ public class LoanModifyService {
     LoanDataAccessClient dataAccessClient;
 
     public List<LoanModifyGetResponseDTO> getLoanModifyInfo(LoanModifyGetRequestDTO request) {
-        String loanNo = request == null || request.getLoanNo() == null ? "" : request.getLoanNo().trim();
-        String loanYear = request == null || request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        if (request == null) {
+            return getErrorResponse("Request is required");
+        }
+
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
         if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
-            throw new BadRequestException("loan_no and loan_year must each contain four digits");
+            return getErrorResponse("loan_no and loan_year must each contain four digits");
         }
 
         logger.infof("Retrieving loan details for %s/%s", loanNo, loanYear);
-        try (Response dataAccessResponse = dataAccessClient.getLoanModifyInfo(request)) {
-            if (dataAccessResponse.getStatus() == Response.Status.OK.getStatusCode()) {
-                return dataAccessResponse.readEntity(new GenericType<List<LoanModifyGetResponseDTO>>() {});
-            }
+        return dataAccessClient.getLoanModifyInfo(request);
+    }
 
-            Response.ResponseBuilder errorResponse = Response.status(dataAccessResponse.getStatus());
-            if (dataAccessResponse.hasEntity()) {
-                errorResponse.entity(dataAccessResponse.readEntity(byte[].class));
-                String mediaType = dataAccessResponse.getMediaType() == null
-                        ? MediaType.TEXT_PLAIN
-                        : dataAccessResponse.getMediaType().toString();
-                errorResponse.type(mediaType);
-            }
-            throw new WebApplicationException(errorResponse.build());
+    public List<LoanModifyPostResponseDTO> postLoanModifyInfo(LoanModifyPostRequestDTO request) {
+        if (request == null) {
+            return postErrorResponse("Request is required");
         }
+
+        String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
+        if (!loanNo.matches("[0-9]{4}") || request.getLoanYear() == null
+                || !Short.toString(request.getLoanYear()).matches("[0-9]{4}")) {
+            return postErrorResponse("loan_no and loan_year must each contain four digits");
+        }
+
+        logger.infof("Posting loan modification for %s/%s", loanNo, request.getLoanYear());
+        return dataAccessClient.postLoanModifyInfo(request);
+    }
+
+    private List<LoanModifyPostResponseDTO> postErrorResponse(String message) {
+        LoanModifyPostResponseDTO response = new LoanModifyPostResponseDTO();
+        response.setErrorMessage(message);
+        response.setmBoolean(true);
+        return List.of(response);
+    }
+
+    private List<LoanModifyGetResponseDTO> getErrorResponse(String message) {
+        LoanModifyGetResponseDTO response = new LoanModifyGetResponseDTO();
+        response.setErrorMessage(message);
+        response.setmBoolean(true);
+        return List.of(response);
     }
 }

@@ -1,219 +1,206 @@
 package com.teresol.dataaccess.ms.web;
 
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.ArrayList;
 
-import com.teresol.dataaccess.ms.dto.*;
-import com.teresol.dataaccess.ms.services.LimitAssignService;
-import com.teresol.dataaccess.ms.services.LoanModifyService;
-import com.teresol.dataaccess.ms.services.SetDateService;
-import com.teresol.dataaccess.ms.services.AuthService;
-import com.teresol.dataaccess.ms.util.Utility;
-import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
+import com.teresol.dataaccess.ms.dto.account.*;
+import com.teresol.dataaccess.ms.dto.loan.*;
+import com.teresol.dataaccess.ms.dto.authorize.*;
+import com.teresol.dataaccess.ms.services.*;
+import com.teresol.dataaccess.ms.util.*;
 
 import io.smallrye.common.annotation.Blocking;
-
 import jakarta.inject.Inject;
-import jakarta.validation.Valid;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.BeanParam;
-import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.InternalServerErrorException;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
-import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
-import org.eclipse.microprofile.openapi.annotations.media.Content;
-import org.eclipse.microprofile.openapi.annotations.media.Schema;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.jboss.logging.Logger;
 
 @Path("/data-access")
 public class MainResource {
 
-  @Inject
-  LoanModifyService loanModifyService;
+    @Inject
+    LoanModifyService loanModifyService;
 
-  @Inject
-  SetDateService setDateService;
+    @Inject 
+    LoanInquireService loanInquireService;
 
-  @Inject
-  LimitAssignService limitAssignService;
+    @Inject
+    LoanCancelService loanCancelService;
 
-  @Inject
-  Logger logger;
+    @Inject
+    SetDateService setDateService;
 
-  @GET
-  @Path("/loan-modify/get")
-  @Produces(MediaType.APPLICATION_JSON)
-  @Blocking
-  @Operation(summary = "Retrieve loan details for loan modification")
-  @APIResponse(responseCode = "200", description = "Loan details", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = LoanModifyGetResponseDTO.class)))
-  @APIResponse(responseCode = "400", description = "Loan number or year is invalid")
-  @APIResponse(responseCode = "404", description = "Loan was not found")
-  @APIResponse(responseCode = "500", description = "Loan details could not be retrieved")
-  public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
-      @Valid @BeanParam LoanModifyGetRequestDTO request) {
-    String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
-    String loanYear = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
-    if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
-      throw new BadRequestException("loan_no and loan_year must each contain four digits");
-    }
+    @Inject
+    LoanBookService loanBookService;
 
-    LoanModifyGetResponseDTO loan;
-    try {
-      short year = Short.parseShort(loanYear);
-      loan = loanModifyService.getLoanModifyInfo(loanNo, year);
-    } catch (SQLException e) {
-      logger.error("Failed to retrieve loan details for " + loanNo + "/" + loanYear, e);
-      throw new InternalServerErrorException("Unable to retrieve loan details", e);
-    }
-    if (loan == null) {
-      throw new NotFoundException("Loan " + loanNo + "/" + loanYear + " was not found");
-    }
-    return List.of(loan);
-  }
-
-  @GET
-  @Path("/da_getSystemDate")
-  @Produces(MediaType.APPLICATION_JSON)
-  public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
-    try {
-      logger.info("Request on da_getSystemDate, branchCode: " + requestDTO.getBranchCode());
-      return setDateService.getSystemDate(requestDTO);
-    } catch (Exception e) {
-      logger.error("Exception in da_getSystemDate", e);
-      return List.of(SystemDateResponseDTO.error("Unable to fetch system date"));
-    }
-  }
-
-  @PUT
-  @Path("/da_updateSystemDate")
-  @Consumes(MediaType.APPLICATION_JSON)
-  @Produces(MediaType.APPLICATION_JSON)
-  @Operation(summary = "Update the system date for a branch")
-  public Response updateSystemDate(UpdateDateRequestDTO request) {
-    if (request == null
-        || request.getBranchCode() == null || !request.getBranchCode().matches("[A-Za-z0-9]{1,4}")
-        || request.getUpdatedBy() == null || request.getUpdatedBy().isBlank()
-        || request.getUpdatedBy().length() > 30
-        || request.getTodayDate() == null || request.getNextDate() == null
-        || request.getYesterdayDate() == null) {
-      return reply(400, "branchCode, todayDate, nextDate, yesterdayDate and updatedBy are required and must be valid");
-    }
-    if (!request.getYesterdayDate().isBefore(request.getTodayDate())
-        || !request.getNextDate().isAfter(request.getTodayDate())) {
-      return reply(400, "Dates must be in order: yesterdayDate < todayDate < nextDate");
-    }
-
-    try {
-      if (setDateService.updateSystemDate(request) == 0) {
-        return reply(404, "No system date found for this branch");
-      }
-      return reply(200, "System date updated successfully");
-    } catch (SQLException e) {
-      logger.error("Exception in da_updateSystemDate", e);
-      // -530 is a foreign key violation: updatedBy is not in app_user
-      if (e.getErrorCode() == -530) {
-        return reply(400, "updatedBy is not a known user");
-      }
-      return reply(500, "Unable to update system date");
-    }
-  }
-
-  @GET
-  @Path("/da_getLimit")
-  @Produces(MediaType.APPLICATION_JSON)
-  @Operation(summary = "Get the assigned limit of a customer account")
-  public Response getLimit(@BeanParam LimitAssignRequestDTO request) {
-    if (!isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
-        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
-        || !isDigits(request.getCheckDigit())) {
-      return Response.status(400)
-          .entity(new LimitAssignResponseDTO(
-              "branchCode, accountType, customerNo, runNumber and checkDigit are required digits"))
-          .build();
-    }
-    try {
-      return Response.ok(limitAssignService.getLimit(request)).build();
-    } catch (SQLException e) {
-      logger.error("Exception in da_getLimit", e);
-      return Response.serverError()
-          .entity(new LimitAssignResponseDTO("Unable to fetch limit"))
-          .build();
-    }
-  }
-
-  @PUT
-  @Path("/da_updateLimit")
-  @Consumes(MediaType.APPLICATION_JSON)
-  @Produces(MediaType.APPLICATION_JSON)
-  @Operation(summary = "Update the limit amount of a customer account")
-  public Response updateLimit(UpdateLimitRequestDTO request) {
-    if (request == null
-        || !isDigits(request.getBranchCode()) || !isDigits(request.getAccountType())
-        || !isDigits(request.getCustomerNo()) || !isDigits(request.getRunNumber())
-        || !isDigits(request.getCheckDigit())) {
-      return limitReply(400, "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
-    }
-    BigDecimal amount = request.getLimitAmount();
-    if (amount == null || amount.signum() <= 0
-        || amount.stripTrailingZeros().scale() > 2
-        || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
-      return limitReply(400, "limitAmount must be above 0, with at most 12 digits and 2 decimals");
-    }
-    try {
-      limitAssignService.updateLimit(request);
-      return limitReply(200, "Limit updated successfully");
-    } catch (LimitAssignService.LimitException e) {
-      return limitReply(e.getStatus(), e.getMessage());
-    } catch (SQLException e) {
-      logger.error("Exception in da_updateLimit", e);
-      return limitReply(500, "Unable to update limit");
-    }
-  }
-
-  private Response limitReply(int status, String message) {
-    return Response.status(status)
-        .entity(new UpdateLimitResponseDTO(message))
-        .type(MediaType.APPLICATION_JSON)
-        .build();
-  }
-
-  private boolean isDigits(String value) {
-    return value != null && value.matches("[0-9]{1,10}");
-  }
-
-  private Response reply(int status, String message) {
-    return Response.status(status)
-        .entity(new UpdateDateResponseDTO(message))
-        .type(MediaType.APPLICATION_JSON)
-        .build();
-  }
+    @Inject
+    LimitAssignService limitAssignService;
 
     @Inject
     AuthService authService;
 
     @Inject
+    Logger logger;
+    
+    @Inject
     Utility utility;
+
+    @GET
+    @Path("/loan-modify/get")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanModifyGetResponseDTO> getLoanModifyInfo(
+            @BeanParam LoanModifyGetRequestDTO request) {
+        logger.info("Processing loan modification inquiry request");
+        return loanModifyService.getLoanModifyInfo(request);
+    }
+
+    @POST
+    @Path("/loan-modify/post")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public List<LoanModifyPostResponseDTO> postLoanModifyInfo(
+            LoanModifyPostRequestDTO request) {
+        logger.info("Processing loan modification request");
+        return loanModifyService.postLoanModifyInfo(request);
+    }
+
+    @GET
+    @Path("/loan-inquire/get")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanInquireGetResponseDTO> getLoanInquireInfo(
+            @BeanParam LoanInquireGetRequestDTO request) {
+        logger.infof("Retrieving loan inquiry details for %s/%s", request.getLoanNo(), request.getLoanYear());
+        try {
+            return loanInquireService.getLoanInquireInfo(request);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            logger.error("Failed to retrieve loan inquiry details for " + request.getLoanNo() + "/" + request.getLoanYear(), e);
+            List<LoanInquireGetResponseDTO> LoanInquireGetResponseDto = new ArrayList<>();
+            LoanInquireGetResponseDTO dto = new LoanInquireGetResponseDTO();
+            dto.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            dto.setmBoolean(true);
+            LoanInquireGetResponseDto.add(dto);
+            return LoanInquireGetResponseDto;
+        }
+    }
+
+    @GET
+    @Path("/loan-cancel/get")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<LoanCancelGetResponseDTO> getLoanCancelInfo(
+            @BeanParam LoanCancelGetRequestDTO request) {
+        logger.infof("Retrieving loan cancel details for %s/%s", request.getLoanNo(), request.getLoanYear());
+        try {
+            return loanCancelService.getLoanCancelInfo(request);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            logger.error("Failed to retrieve loan cancel details for " + request.getLoanNo() + "/" + request.getLoanYear(), e);
+            List<LoanCancelGetResponseDTO> LoanCancelGetResponseDto = new ArrayList<>();
+            LoanCancelGetResponseDTO dto = new LoanCancelGetResponseDTO();
+            dto.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            dto.setmBoolean(true);
+            LoanCancelGetResponseDto.add(dto);
+            return LoanCancelGetResponseDto;
+        }
+    }
+
+    @POST
+    @Path("/loan-cancel/post")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public List<LoanCancelPostResponseDTO> postLoanCancelInfo(
+            LoanCancelPostRequestDTO request) {
+        logger.info("Processing loan cancellation request");
+        return loanCancelService.postLoanCancelInfo(request);
+    }
+
+    @GET
+    @Path("/da_getSystemDate")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<SystemDateResponseDTO> getSystemDate(@BeanParam SystemDateRequestDTO requestDTO) {
+        try {
+        logger.info("Request on da_getSystemDate, branchCode: "
+            + (requestDTO == null ? null : requestDTO.getBranchCode()));
+        return setDateService.getSystemDate(requestDTO);
+        } catch (Exception e) {
+        logger.error("Exception in da_getSystemDate", e);
+        return List.of(SystemDateResponseDTO.error("Unable to fetch system date"));
+        }
+    }
+
+    @PUT
+    @Path("/da_updateSystemDate")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update the system date for a branch")
+    public List<UpdateDateResponseDTO> updateSystemDate(UpdateDateRequestDTO request) {
+        try {
+        setDateService.updateSystemDate(request);
+        return ApiResponseFactory.systemDateReply(200, "System date updated successfully");
+        } catch (SetDateService.SetDateException e) {
+        return ApiResponseFactory.systemDateReply(e.getStatus(), e.getMessage());
+        } catch (SQLException e) {
+        logger.error("Exception in da_updateSystemDate", e);
+        return ApiResponseFactory.systemDateReply(500, "Unable to update system date");
+        }
+    }
+
+    @GET
+    @Path("/da_getLimit")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Get the assigned limit of a customer account")
+    public List<LimitAssignResponseDTO> getLimit(@BeanParam LimitAssignRequestDTO request) {
+        try {
+        return List.of(limitAssignService.getLimit(request));
+        } catch (LimitAssignService.LimitException e) {
+        LimitAssignResponseDTO error = new LimitAssignResponseDTO(e.getMessage());
+        error.setmBoolean(true);
+        return List.of(error);
+        } catch (SQLException e) {
+        logger.error("Exception in da_getLimit", e);
+        LimitAssignResponseDTO error = new LimitAssignResponseDTO("Unable to fetch limit");
+        error.setmBoolean(true);
+        return List.of(error);
+        }
+    }
+
+    @PUT
+    @Path("/da_updateLimit")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update the limit amount of a customer account")
+    public List<UpdateLimitResponseDTO> updateLimit(UpdateLimitRequestDTO request) {
+        try {
+        limitAssignService.updateLimit(request);
+        return ApiResponseFactory.limitReply(200, "Limit updated successfully");
+        } catch (LimitAssignService.LimitException e) {
+        return ApiResponseFactory.limitReply(e.getStatus(), e.getMessage());
+        } catch (SQLException e) {
+        logger.error("Exception in da_updateLimit", e);
+        return ApiResponseFactory.limitReply(500, "Unable to update limit");
+        }
+    }
 
     @GET
     @Path("/da_getLoanList")
     @Produces(MediaType.APPLICATION_JSON)
     public List<LoanListResDto> getLoanList(
-            @Valid @BeanParam LoanListReqDto request) {
+            @BeanParam LoanListReqDto request) {
         try {
             return authService.getLoanList(request);
         } catch (Exception e) {
             logger.error("Failed to retrieve Loan List", e);
             LoanListResDto error = new LoanListResDto();
             error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
@@ -222,12 +209,14 @@ public class MainResource {
     @Path("/da_getGlAccounts")
     @Produces(MediaType.APPLICATION_JSON)
     public List<GlAccountResDto> getGlAccounts(
-            @Valid @BeanParam GlAccountReqDto request) {
+            @BeanParam GlAccountReqDto request) {
         try {
             return authService.getGlAccounts(request);
         } catch (Exception e) {
             logger.error("Failed to retrieve GL Accounts", e);
             GlAccountResDto error = new GlAccountResDto();
+            error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
@@ -236,15 +225,131 @@ public class MainResource {
     @Path("/da_getLoanInfo")
     @Produces(MediaType.APPLICATION_JSON)
     public List<LoanInfoResDto> getLoanInfo(
-            @Valid @BeanParam LoanInfoReqDto request) {
+            @BeanParam LoanInfoReqDto request) {
         try {
             return authService.getLoanInfo(request);
         } catch (Exception e) {
             logger.error("Failed to retrieve Loan Info", e);
             LoanInfoResDto error = new LoanInfoResDto();
             error.setErrorMessage(utility.ExceptionErrors(e.getMessage()));
+            error.setMBoolean(true);
             return java.util.Collections.singletonList(error);
         }
     }
 
+    @PUT
+    @Path("/da_authorizeBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> authorizeBookLoan(
+            AuthBookReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "authorize book loan", () -> authService.authorizeBookLoan(request), logger, utility);
+    }
+
+    @PUT
+    @Path("/da_authorizeModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> authorizeModifyLoan(
+            AuthModifyReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "authorize modify loan", () -> authService.authorizeModifyLoan(request), logger, utility);
+    }
+
+    @PUT
+    @Path("/da_authorizeCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> authorizeCancelLoan(
+            AuthCancelLoanReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "authorize cancel loan", () -> authService.authorizeCancelLoan(request), logger, utility);
+    }
+
+    @PUT
+    @Path("/da_rejectBookLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> rejectBookLoan(
+            RejectBookLoanReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "reject book loan", () -> authService.rejectBookLoan(request), logger, utility);
+    }
+
+    @PUT
+    @Path("/da_rejectModifyLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> rejectModifyLoan(
+            RejectModifyLoanReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "reject modify loan", () -> authService.rejectModifyLoan(request), logger, utility);
+    }
+
+    @PUT
+    @Path("/da_rejectCancelLoan")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<LoanDecisionResDto> rejectCancelLoan(
+            RejectCancelLoanReqDto request) {
+        return ApiResponseFactory.loanDecisionReply(
+                "reject cancel loan", () -> authService.rejectCancelLoan(request), logger, utility);
+    }
+      @GET
+      @Path("/da_getAccountTitle")
+      @Produces(MediaType.APPLICATION_JSON)
+      public List<AccountTitleResponseDTO> getAccountTitle(@BeanParam LoanBookRequestDTO request) {
+          try {
+              return List.of(loanBookService.getAccountTitle(request));
+          } catch (SQLException e) {
+              logger.error("Exception in da_getAccountTitle", e);
+              return List.of(AccountTitleResponseDTO.error("Unable to fetch data"));
+          }
+      }
+
+      @GET
+      @Path("/da_getLimitsInfo")
+      @Produces(MediaType.APPLICATION_JSON)
+      public List<LimitsInfoResponseDTO> getLimitsInfo(@BeanParam LoanBookRequestDTO request) {
+          try {
+              return List.of(loanBookService.getLimitsInfo(request));
+          } catch (SQLException e) {
+              logger.error("Exception in da_getLimitsInfo", e);
+              return List.of(LimitsInfoResponseDTO.error("Unable to fetch data"));
+          }
+      }
+
+      @GET
+      @Path("/da_getAllBaseRate")
+      @Produces(MediaType.APPLICATION_JSON)
+      public List<BaseRateResponseDTO> getAllBaseRate() {
+          try {
+              return loanBookService.getAllBaseRate();
+          } catch (SQLException e) {
+              logger.error("Exception in da_getAllBaseRate", e);
+              return List.of(BaseRateResponseDTO.error("Unable to fetch base rates"));
+          }
+      }
+
+      @POST
+      @Path("/da_bookLoan")
+      @Consumes(MediaType.APPLICATION_JSON)
+      @Produces(MediaType.APPLICATION_JSON)
+      @Blocking
+      @Operation(summary = "Book a new loan")
+      public List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request) {
+          try {
+              return List.of(loanBookService.bookLoan(request));
+          } catch (SQLException e) {
+              logger.error("Exception in da_bookLoan", e);
+              return List.of(BookLoanResponseDTO.error("Unable to book loan"));
+          }
+      }
 }

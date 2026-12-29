@@ -69,3 +69,8 @@ If you want to learn more about building native executables, please consult <htt
 Easily start your REST Web Services
 
 [Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+
+## Loan-book API
+
+`GET /data-access/da_getLimitsInfo` returns the limit amount, outstanding limit,
+and utilized limit for the supplied account identifiers.

@@ -7,9 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.LimitAssignRequestDTO;
-import com.teresol.dataaccess.ms.dto.LimitAssignResponseDTO;
-import com.teresol.dataaccess.ms.dto.UpdateLimitRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.LimitAssignRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.LimitAssignResponseDTO;
+import com.teresol.dataaccess.ms.dto.account.UpdateLimitRequestDTO;
 import com.teresol.dataaccess.ms.querystores.LimitAssignQueries;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -21,8 +21,8 @@ public class LimitAssignService {
     @Inject
     Datasources datasources;
 
-    // Read
-    public LimitAssignResponseDTO getLimit(LimitAssignRequestDTO request) throws SQLException {
+    public LimitAssignResponseDTO getLimit(LimitAssignRequestDTO request) throws SQLException, LimitException {
+        validateAccount(request);
         try (Connection connection = datasources.getConnection();
                 PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT)) {
 
@@ -33,19 +33,19 @@ public class LimitAssignService {
             statement.setString(5, request.getCheckDigit());
 
             try (ResultSet result = statement.executeQuery()) {
-                // MAX with COALESCE always returns exactly one row
                 result.next();
                 LimitAssignResponseDTO limit = new LimitAssignResponseDTO();
                 limit.setLimitAmount(result.getBigDecimal("LIMIT_AMOUNT"));
                 limit.setUtilizedLimit(result.getBigDecimal("UTILIZED_LIMIT"));
                 limit.setOutstandingLimit(result.getBigDecimal("OUTSTANDING_LIMIT"));
+                limit.setmBoolean(false);
                 return limit;
             }
         }
     }
 
-    // Update
     public void updateLimit(UpdateLimitRequestDTO request) throws SQLException, LimitException {
+        validateUpdate(request);
         BigDecimal newLimit = request.getLimitAmount();
 
         try (Connection connection = datasources.getConnection()) {
@@ -85,6 +85,46 @@ public class LimitAssignService {
         statement.setString(start + 2, request.getCustomerNo());
         statement.setString(start + 3, request.getRunNumber());
         statement.setString(start + 4, request.getCheckDigit());
+    }
+
+    private void validateUpdate(UpdateLimitRequestDTO request) throws LimitException {
+        validateAccount(request);
+        BigDecimal amount = request.getLimitAmount();
+        if (amount == null
+                || amount.signum() <= 0
+                || amount.stripTrailingZeros().scale() > 2
+                || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
+            throw new LimitException(400,
+                    "limitAmount must be above 0, with at most 12 digits and 2 decimals");
+        }
+    }
+
+    private void validateAccount(LimitAssignRequestDTO request) throws LimitException {
+        if (request == null
+                || !isDigits(request.getBranchCode())
+                || !isDigits(request.getAccountType())
+                || !isDigits(request.getCustomerNo())
+                || !isDigits(request.getRunNumber())
+                || !isDigits(request.getCheckDigit())) {
+            throw new LimitException(400,
+                    "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+        }
+    }
+
+    private void validateAccount(UpdateLimitRequestDTO request) throws LimitException {
+        if (request == null
+                || !isDigits(request.getBranchCode())
+                || !isDigits(request.getAccountType())
+                || !isDigits(request.getCustomerNo())
+                || !isDigits(request.getRunNumber())
+                || !isDigits(request.getCheckDigit())) {
+            throw new LimitException(400,
+                    "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+        }
+    }
+
+    private static boolean isDigits(String value) {
+        return value != null && value.matches("[0-9]{1,10}");
     }
 
     public static class LimitException extends Exception {

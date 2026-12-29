@@ -1,42 +1,43 @@
 package com.teresol.core.api.services;
 
-import com.teresol.core.api.dto.LimitAssignRequestDTO;
-import com.teresol.core.api.dto.UpdateLimitRequestDTO;
-import com.teresol.core.api.webclient.LimitAssignDataAccessClient;
+import java.util.List;
+
+import com.teresol.core.api.dto.account.LimitAssignRequestDTO;
+import com.teresol.core.api.dto.account.LimitAssignResponseDTO;
+import com.teresol.core.api.dto.account.UpdateLimitRequestDTO;
+import com.teresol.core.api.dto.account.UpdateLimitResponseDTO;
+import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logging.Logger;
 
 @RequestScoped
 public class LimitAssignService {
 
     @Inject
     @RestClient
-    LimitAssignDataAccessClient dataAccessClient;
+    LoanDataAccessClient dataAccessClient;
 
-    // Read
-    public Response getLimit(LimitAssignRequestDTO request) {
-        return forward(dataAccessClient.getLimit(request));
+    @Inject
+    Logger logger;
+
+    public List<LimitAssignResponseDTO> getLimit(LimitAssignRequestDTO request) {
+        try {
+            return dataAccessClient.getLimit(request);
+        } catch (Exception e) {
+            logger.error("Unable to retrieve limit from data access", e);
+            return List.of(new LimitAssignResponseDTO("Unable to fetch limit"));
+        }
     }
 
-    // Update
-    public Response updateLimit(UpdateLimitRequestDTO request) {
-        return forward(dataAccessClient.updateLimit(request));
-    }
-
-    // Passes the data access status and body back to the caller
-    private Response forward(Response dataAccessResponse) {
-        try (Response response = dataAccessResponse) {
-            Response.ResponseBuilder result = Response.status(response.getStatus());
-            if (response.hasEntity()) {
-                MediaType type = response.getMediaType();
-                result.entity(response.readEntity(byte[].class))
-                        .type(type == null ? MediaType.TEXT_PLAIN_TYPE : type);
-            }
-            return result.build();
+    public List<UpdateLimitResponseDTO> updateLimit(UpdateLimitRequestDTO request) {
+        try {
+            return dataAccessClient.updateLimit(request);
+        } catch (Exception e) {
+            logger.error("Unable to update limit through data access", e);
+            return List.of(UpdateLimitResponseDTO.error("Unable to update limit"));
         }
     }
 }
