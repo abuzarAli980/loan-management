@@ -1,9 +1,9 @@
 package com.teresol.core.api.services;
 
-import com.teresol.core.api.dto.LoanCancelGetRequestDTO;
-import com.teresol.core.api.dto.LoanCancelGetResponseDTO;
-import com.teresol.core.api.dto.LoanCancelPostRequestDTO;
-import com.teresol.core.api.dto.LoanCancelPostResponseDTO;
+import com.teresol.core.api.dto.loan.LoanCancelGetRequestDTO;
+import com.teresol.core.api.dto.loan.LoanCancelGetResponseDTO;
+import com.teresol.core.api.dto.loan.LoanCancelPostRequestDTO;
+import com.teresol.core.api.dto.loan.LoanCancelPostResponseDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;

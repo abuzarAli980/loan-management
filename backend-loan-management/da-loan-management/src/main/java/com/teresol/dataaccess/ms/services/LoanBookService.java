@@ -12,12 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.AccountTitleResponseDTO;
-import com.teresol.dataaccess.ms.dto.BaseRateResponseDTO;
-import com.teresol.dataaccess.ms.dto.BookLoanRequestDTO;
-import com.teresol.dataaccess.ms.dto.BookLoanResponseDTO;
-import com.teresol.dataaccess.ms.dto.LimitsInfoResponseDTO;
-import com.teresol.dataaccess.ms.dto.LoanBookRequestDTO;
+import com.teresol.dataaccess.ms.dto.loan.AccountTitleResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.BaseRateResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.BookLoanRequestDTO;
+import com.teresol.dataaccess.ms.dto.loan.BookLoanResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.LimitsInfoResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanBookRequestDTO;
 import com.teresol.dataaccess.ms.querystores.LoanBookQueries;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -39,6 +39,9 @@ public class LoanBookService {
     Datasources datasources;
 
     public AccountTitleResponseDTO getAccountTitle(LoanBookRequestDTO request) throws SQLException {
+        if (!isValidAccount(request)) {
+            return AccountTitleResponseDTO.error("Invalid Parameters");
+        }
         try (Connection connection = datasources.getConnection();
                 PreparedStatement statement = connection.prepareStatement(LoanBookQueries.GET_ACCOUNT_TITLE)) {
             setAccount(statement, request);
@@ -57,6 +60,9 @@ public class LoanBookService {
     }
 
     public LimitsInfoResponseDTO getLimitsInfo(LoanBookRequestDTO request) throws SQLException {
+        if (!isValidAccount(request)) {
+            return LimitsInfoResponseDTO.error("Invalid Parameters");
+        }
         try (Connection connection = datasources.getConnection();
                 PreparedStatement statement = connection.prepareStatement(LoanBookQueries.GET_LIMITS_INFO)) {
             setAccount(statement, request);
@@ -107,6 +113,10 @@ public class LoanBookService {
 
     // All writes succeed together or none do. An error response is never committed.
     public BookLoanResponseDTO bookLoan(BookLoanRequestDTO request) throws SQLException {
+        String validationError = validateBookLoan(request);
+        if (validationError != null) {
+            return BookLoanResponseDTO.error(validationError);
+        }
         try (Connection connection = datasources.getConnection()) {
             connection.setAutoCommit(false);
             boolean committed = false;
@@ -316,5 +326,65 @@ public class LoanBookService {
             statement.setObject(i + 1, values[i]);
         }
         return statement;
+    }
+
+    private String validateBookLoan(BookLoanRequestDTO request) {
+        if (request == null) {
+            return "Request body is required";
+        }
+        if (!matches(request.getBranchCode(), "[0-9]{4}")
+                || !matches(request.getAccountType(), "[0-9]{4}")
+                || !matches(request.getCustomerNo(), "[0-9]{6}")
+                || !matches(request.getRunNumber(), "[0-9]{2}")
+                || !matches(request.getCheckDigit(), "[0-9]")) {
+            return "branchCode (4), accountType (4), customerNo (6), runNumber (2) and checkDigit (1) must be digits";
+        }
+        if (isBlankOrLong(request.getUserId(), 30)) {
+            return "userId is required, at most 30 characters";
+        }
+        if (isBlankOrLong(request.getDocumentRefNo(), 12)) {
+            return "documentRefNo is required, at most 12 characters";
+        }
+        if (isBlankOrLong(request.getRemarks(), 250)) {
+            return "remarks is required, at most 250 characters";
+        }
+        BigDecimal amount = request.getDealAmount();
+        if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2
+                || amount.compareTo(new BigDecimal("999999999999.99")) > 0) {
+            return "dealAmount must be above 0, with at most 12 digits and 2 decimals";
+        }
+        if (request.getNoOfDays() == null || request.getNoOfDays() < 1 || request.getNoOfDays() > 999) {
+            return "noOfDays must be between 1 and 999";
+        }
+        if (isBlankOrLong(request.getBaseType(), 30)) {
+            return "baseType is required";
+        }
+        BigDecimal spread = request.getSpreadRate();
+        if (spread == null || spread.signum() < 0 || spread.stripTrailingZeros().scale() > 2
+                || spread.compareTo(new BigDecimal("99.99")) > 0) {
+            return "spreadRate must be between 0 and 99.99, with at most 2 decimals";
+        }
+        return null;
+    }
+
+    private boolean isValidAccount(LoanBookRequestDTO request) {
+        return request != null
+                && isDigits(request.getBranchCode())
+                && isDigits(request.getAccountType())
+                && isDigits(request.getCustomerNo())
+                && isDigits(request.getRunNumber())
+                && isDigits(request.getCheckDigit());
+    }
+
+    private static boolean isDigits(String value) {
+        return value != null && value.matches("[0-9]{1,10}");
+    }
+
+    private static boolean matches(String value, String regex) {
+        return value != null && value.matches(regex);
+    }
+
+    private static boolean isBlankOrLong(String value, int max) {
+        return value == null || value.isBlank() || value.length() > max;
     }
 }

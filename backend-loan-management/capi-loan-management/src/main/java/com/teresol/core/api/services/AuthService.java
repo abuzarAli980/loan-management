@@ -1,5 +1,5 @@
 package com.teresol.core.api.services;
-import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
+import com.teresol.core.api.dto.authorize.*;
 
 import java.util.List;
 

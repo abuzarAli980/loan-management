@@ -1,7 +1,8 @@
 package com.teresol.core.api.webclient;
 
-import com.teresol.core.api.dto.*;
-import com.teresol.core.api.dto.AuthorizeLoanDtos.*;
+import com.teresol.core.api.dto.account.*;
+import com.teresol.core.api.dto.loan.*;
+import com.teresol.core.api.dto.authorize.*;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;

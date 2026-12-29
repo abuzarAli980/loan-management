@@ -2,10 +2,10 @@ package com.teresol.core.api.services;
 
 import java.util.List;
 
-import com.teresol.core.api.dto.SystemDateRequestDTO;
-import com.teresol.core.api.dto.SystemDateResponseDTO;
-import com.teresol.core.api.dto.UpdateDateRequestDTO;
-import com.teresol.core.api.dto.UpdateDateResponseDTO;
+import com.teresol.core.api.dto.account.SystemDateRequestDTO;
+import com.teresol.core.api.dto.account.SystemDateResponseDTO;
+import com.teresol.core.api.dto.account.UpdateDateRequestDTO;
+import com.teresol.core.api.dto.account.UpdateDateResponseDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;

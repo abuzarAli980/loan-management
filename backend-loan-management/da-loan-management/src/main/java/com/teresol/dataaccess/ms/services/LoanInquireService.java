@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.LoanInquireGetRequestDTO;
-import com.teresol.dataaccess.ms.dto.LoanInquireGetResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanInquireGetRequestDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanInquireGetResponseDTO;
 import com.teresol.dataaccess.ms.querystores.getLoanDetailsQuery;
 
 import jakarta.enterprise.context.RequestScoped;

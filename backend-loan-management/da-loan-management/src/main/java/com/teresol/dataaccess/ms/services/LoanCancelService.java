@@ -14,10 +14,10 @@ import java.util.List;
 import java.util.Map;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.LoanCancelGetRequestDTO;
-import com.teresol.dataaccess.ms.dto.LoanCancelGetResponseDTO;
-import com.teresol.dataaccess.ms.dto.LoanCancelPostRequestDTO;
-import com.teresol.dataaccess.ms.dto.LoanCancelPostResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanCancelGetRequestDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanCancelGetResponseDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanCancelPostRequestDTO;
+import com.teresol.dataaccess.ms.dto.loan.LoanCancelPostResponseDTO;
 import com.teresol.dataaccess.ms.querystores.getLoanDetailsQuery;
 import com.teresol.dataaccess.ms.querystores.LoanCancelPostQuery;
 

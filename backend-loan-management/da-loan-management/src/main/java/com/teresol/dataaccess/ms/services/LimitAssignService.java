@@ -7,9 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.LimitAssignRequestDTO;
-import com.teresol.dataaccess.ms.dto.LimitAssignResponseDTO;
-import com.teresol.dataaccess.ms.dto.UpdateLimitRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.LimitAssignRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.LimitAssignResponseDTO;
+import com.teresol.dataaccess.ms.dto.account.UpdateLimitRequestDTO;
 import com.teresol.dataaccess.ms.querystores.LimitAssignQueries;
 
 import jakarta.enterprise.context.RequestScoped;

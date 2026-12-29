@@ -2,10 +2,10 @@ package com.teresol.core.api.services;
 
 import java.util.List;
 
-import com.teresol.core.api.dto.LimitAssignRequestDTO;
-import com.teresol.core.api.dto.LimitAssignResponseDTO;
-import com.teresol.core.api.dto.UpdateLimitRequestDTO;
-import com.teresol.core.api.dto.UpdateLimitResponseDTO;
+import com.teresol.core.api.dto.account.LimitAssignRequestDTO;
+import com.teresol.core.api.dto.account.LimitAssignResponseDTO;
+import com.teresol.core.api.dto.account.UpdateLimitRequestDTO;
+import com.teresol.core.api.dto.account.UpdateLimitResponseDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;

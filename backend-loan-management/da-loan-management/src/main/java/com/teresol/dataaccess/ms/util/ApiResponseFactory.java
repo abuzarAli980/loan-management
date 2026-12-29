@@ -1,7 +1,8 @@
 package com.teresol.dataaccess.ms.util;
 
-import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
-import com.teresol.dataaccess.ms.dto.*;
+import com.teresol.dataaccess.ms.dto.authorize.*;
+import com.teresol.dataaccess.ms.dto.account.*;
+import com.teresol.dataaccess.ms.dto.loan.*;
 
 import org.jboss.logging.Logger;
 

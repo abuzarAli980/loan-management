@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.AuthorizeLoanDtos.*;
+import com.teresol.dataaccess.ms.dto.authorize.*;
 import com.teresol.dataaccess.ms.querystores.autorizeloan.AuthorizeLoan;
 
 import jakarta.enterprise.context.ApplicationScoped;

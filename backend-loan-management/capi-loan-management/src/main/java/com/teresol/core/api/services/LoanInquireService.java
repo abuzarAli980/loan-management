@@ -1,7 +1,7 @@
 package com.teresol.core.api.services;
 
-import com.teresol.core.api.dto.LoanInquireGetRequestDTO;
-import com.teresol.core.api.dto.LoanInquireGetResponseDTO;
+import com.teresol.core.api.dto.loan.LoanInquireGetRequestDTO;
+import com.teresol.core.api.dto.loan.LoanInquireGetResponseDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;

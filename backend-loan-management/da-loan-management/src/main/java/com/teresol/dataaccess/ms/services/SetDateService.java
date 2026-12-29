@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
-import com.teresol.dataaccess.ms.dto.SystemDateRequestDTO;
-import com.teresol.dataaccess.ms.dto.SystemDateResponseDTO;
-import com.teresol.dataaccess.ms.dto.UpdateDateRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.SystemDateRequestDTO;
+import com.teresol.dataaccess.ms.dto.account.SystemDateResponseDTO;
+import com.teresol.dataaccess.ms.dto.account.UpdateDateRequestDTO;
 import com.teresol.dataaccess.ms.querystores.SystemDateQueries;
 
 import jakarta.enterprise.context.RequestScoped;

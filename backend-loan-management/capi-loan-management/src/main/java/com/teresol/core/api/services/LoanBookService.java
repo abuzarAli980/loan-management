@@ -2,12 +2,12 @@ package com.teresol.core.api.services;
 
 import java.util.List;
 
-import com.teresol.core.api.dto.AccountTitleResponseDTO;
-import com.teresol.core.api.dto.BaseRateResponseDTO;
-import com.teresol.core.api.dto.BookLoanRequestDTO;
-import com.teresol.core.api.dto.BookLoanResponseDTO;
-import com.teresol.core.api.dto.LimitsInfoResponseDTO;
-import com.teresol.core.api.dto.LoanBookRequestDTO;
+import com.teresol.core.api.dto.loan.AccountTitleResponseDTO;
+import com.teresol.core.api.dto.loan.BaseRateResponseDTO;
+import com.teresol.core.api.dto.loan.BookLoanRequestDTO;
+import com.teresol.core.api.dto.loan.BookLoanResponseDTO;
+import com.teresol.core.api.dto.loan.LimitsInfoResponseDTO;
+import com.teresol.core.api.dto.loan.LoanBookRequestDTO;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
