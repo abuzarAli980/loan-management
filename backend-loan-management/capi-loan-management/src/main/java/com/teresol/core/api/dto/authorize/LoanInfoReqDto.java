@@ -11,6 +11,9 @@ public class LoanInfoReqDto {
     @QueryParam("loan_year")
     private String loanYear;
 
+    @QueryParam("branch_code")
+    private String branchCode;
+
     public String getLoanNo() {
         return loanNo;
     }
@@ -25,5 +28,13 @@ public class LoanInfoReqDto {
 
     public void setLoanYear(String loanYear) {
         this.loanYear = loanYear;
+    }
+
+    public String getBranchCode() {
+        return branchCode;
+    }
+
+    public void setBranchCode(String branchCode) {
+        this.branchCode = branchCode;
     }
 }

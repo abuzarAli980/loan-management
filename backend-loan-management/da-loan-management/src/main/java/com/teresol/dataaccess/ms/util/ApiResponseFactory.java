@@ -2,7 +2,6 @@ package com.teresol.dataaccess.ms.util;
 
 import com.teresol.dataaccess.ms.dto.authorize.*;
 import com.teresol.dataaccess.ms.dto.account.*;
-import com.teresol.dataaccess.ms.dto.loan.*;
 
 import org.jboss.logging.Logger;
 
@@ -33,7 +32,7 @@ public final class ApiResponseFactory {
             Logger logger,
             Utility utility) {
         try {
-            return List.of(action.execute());
+            return action.execute();
         } catch (Exception e) {
             logger.error("Failed to " + operation, e);
             LoanDecisionResDto error = new LoanDecisionResDto();
@@ -48,6 +47,6 @@ public final class ApiResponseFactory {
 
     @FunctionalInterface
     public interface LoanDecisionAction {
-        LoanDecisionResDto execute() throws Exception;
+        List<LoanDecisionResDto> execute() throws Exception;
     }
 }

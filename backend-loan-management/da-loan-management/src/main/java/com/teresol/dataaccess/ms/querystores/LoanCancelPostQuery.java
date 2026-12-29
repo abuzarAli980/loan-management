@@ -5,11 +5,18 @@ public final class LoanCancelPostQuery {
     public static final String LOCK_LOAN = """
             SELECT loan_no, loan_year, branch_code, account_type, customer_no, run_number, check_digit,
                    limit_no, limit_year, document_ref_no, remarks, deal_amount, no_of_days,
-                   loan_option, loan_status, auth_status, created_at
+                   loan_option, loan_status, auth_status, grant_date
             FROM LM1.cm_loan
             WHERE loan_no = ?
               AND loan_year = ?
+              AND branch_code = ?
             FOR UPDATE
+            """;
+
+    public static final String GET_BUSINESS_DATE = """
+            SELECT t_date
+            FROM LM1.system_date
+            WHERE branch_code = ?
             """;
 
     public static final String GET_ACCOUNT_CURRENCY = """
@@ -56,6 +63,7 @@ public final class LoanCancelPostQuery {
                 auth_at = NULL
             WHERE loan_no = ?
               AND loan_year = ?
+              AND branch_code = ?
               AND loan_option <> 'CANCEL'
               AND loan_status = 'NEW'
               AND auth_status = 'PENDING'

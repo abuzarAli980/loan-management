@@ -17,6 +17,9 @@ public class LoanModifyPostRequestDTO {
     @JsonProperty("loan_year")
     private Short loanYear;
 
+    @JsonProperty("branch_code")
+    private String branchCode;
+
     @JsonProperty("document_ref_no")
     private String documentRefNo;
 
@@ -35,6 +38,8 @@ public class LoanModifyPostRequestDTO {
     public void setLoanNo(String loanNo) { this.loanNo = loanNo; }
     public Short getLoanYear() { return loanYear; }
     public void setLoanYear(Short loanYear) { this.loanYear = loanYear; }
+    public String getBranchCode() { return branchCode; }
+    public void setBranchCode(String branchCode) { this.branchCode = branchCode; }
     public String getDocumentRefNo() { return documentRefNo; }
     public void setDocumentRefNo(String documentRefNo) { this.documentRefNo = documentRefNo; }
     public String getRemarks() { return remarks; }

@@ -1,6 +1,7 @@
 package com.teresol.core.api.dto.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class SystemDateResponseDTO {
@@ -55,6 +56,7 @@ public class SystemDateResponseDTO {
         return errorMessage;
     }
 
+    @JsonProperty("mBoolean")
     public Boolean getmBoolean() {
         return mBoolean;
     }

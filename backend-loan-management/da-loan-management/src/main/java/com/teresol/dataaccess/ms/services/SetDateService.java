@@ -62,20 +62,32 @@ public class SetDateService {
     public int updateSystemDate(UpdateDateRequestDTO request) throws SQLException, SetDateException {
         validateUpdate(request);
 
-        try (Connection connection = datasources.getConnection();
-                PreparedStatement statement = connection.prepareStatement(SystemDateQueries.UPDATE_SYSTEM_DATE)) {
-
-            statement.setDate(1, Date.valueOf(request.getTodayDate()));
-            statement.setDate(2, Date.valueOf(request.getNextDate()));
-            statement.setDate(3, Date.valueOf(request.getYesterdayDate()));
-            statement.setString(4, request.getUpdatedBy());
-            statement.setString(5, request.getBranchCode());
-
-            int updatedRows = statement.executeUpdate();
-            if (updatedRows == 0) {
-                throw new SetDateException(404, "No system date found for this branch");
+        try (Connection connection = datasources.getConnection()) {
+            try (PreparedStatement pendingLoans =
+                    connection.prepareStatement(SystemDateQueries.CHECK_PENDING_LOANS)) {
+                pendingLoans.setString(1, request.getBranchCode());
+                try (ResultSet rs = pendingLoans.executeQuery()) {
+                    if (rs.next()) {
+                        throw new SetDateException(400, "Authorize Pending transaction");
+                    }
+                }
             }
-            return updatedRows;
+
+            try (PreparedStatement statement =
+                    connection.prepareStatement(SystemDateQueries.UPDATE_SYSTEM_DATE)) {
+
+                statement.setDate(1, Date.valueOf(request.getTodayDate()));
+                statement.setDate(2, Date.valueOf(request.getNextDate()));
+                statement.setDate(3, Date.valueOf(request.getYesterdayDate()));
+                statement.setString(4, request.getUpdatedBy());
+                statement.setString(5, request.getBranchCode());
+
+                int updatedRows = statement.executeUpdate();
+                if (updatedRows == 0) {
+                    throw new SetDateException(404, "No system date found for this branch");
+                }
+                return updatedRows;
+            }
         } catch (SQLException e) {
             // Db2 foreign key violation: updatedBy is not in app_user
             if (e.getErrorCode() == -530) {

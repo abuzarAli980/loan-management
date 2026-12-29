@@ -32,6 +32,10 @@ public class LoanModifyService {
         if (!loanNo.matches("[0-9]{4}") || !loanYear.matches("[0-9]{4}")) {
             return getErrorResponse("loan_no and loan_year must each contain four digits");
         }
+        String branchCode = request.getBranchCode() == null ? "" : request.getBranchCode().trim();
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            return getErrorResponse("branch_code must be 1 to 4 letters or digits");
+        }
 
         logger.infof("Retrieving loan details for %s/%s", loanNo, loanYear);
         return dataAccessClient.getLoanModifyInfo(request);
@@ -46,6 +50,10 @@ public class LoanModifyService {
         if (!loanNo.matches("[0-9]{4}") || request.getLoanYear() == null
                 || !Short.toString(request.getLoanYear()).matches("[0-9]{4}")) {
             return postErrorResponse("loan_no and loan_year must each contain four digits");
+        }
+        String branchCode = request.getBranchCode() == null ? "" : request.getBranchCode().trim();
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            return postErrorResponse("branch_code must be 1 to 4 letters or digits");
         }
 
         logger.infof("Posting loan modification for %s/%s", loanNo, request.getLoanYear());

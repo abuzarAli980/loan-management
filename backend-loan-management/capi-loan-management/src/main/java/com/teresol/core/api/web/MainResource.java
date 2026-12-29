@@ -108,13 +108,17 @@ public class MainResource {
     @Path("/auth_getLoanList")
     @Produces(MediaType.APPLICATION_JSON)
     public List<LoanListResDto> getLoanList(@BeanParam LoanListReqDto request) {
-        if (request == null || !isOneOf(request.getLoanOption(), "BOOK", "MODIFY", "CANCEL")
+        if (request == null || request.getBranchCode() == null
+                || !request.getBranchCode().trim().matches("[A-Za-z0-9]{1,4}")
+                || !isOneOf(request.getLoanOption(), "BOOK", "MODIFY", "CANCEL")
                 || !isOneOf(request.getAuthStatus(), "PENDING", "AUTHORIZED", "REJECTED")) {
             LoanListResDto error = new LoanListResDto();
-            error.setErrorMessage("loan_option and auth_status must be valid values");
+            error.setErrorMessage(
+                    "branch_code must be 1 to 4 letters or digits, and loan_option and auth_status must be valid values");
             error.setMBoolean(true);
             return List.of(error);
         }
+        request.setBranchCode(request.getBranchCode().trim());
         return authService.getLoanList(request);
     }
 
@@ -137,14 +141,18 @@ public class MainResource {
     @Path("/auth_getLoanInfo")
     @Produces(MediaType.APPLICATION_JSON)
     public List<LoanInfoResDto> getLoanInfo(@BeanParam LoanInfoReqDto request) {
-        if (request == null || !isFourDigits(request.getLoanNo()) || !isFourDigits(request.getLoanYear())) {
+        if (request == null || !isFourDigits(request.getLoanNo()) || !isFourDigits(request.getLoanYear())
+                || request.getBranchCode() == null
+                || !request.getBranchCode().trim().matches("[A-Za-z0-9]{1,4}")) {
             LoanInfoResDto error = new LoanInfoResDto();
-            error.setErrorMessage("loan_no and loan_year must each contain four digits");
+            error.setErrorMessage(
+                    "loan_no and loan_year must each contain four digits, and branch_code must be 1 to 4 letters or digits");
             error.setMBoolean(true);
             return List.of(error);
         }
         request.setLoanNo(request.getLoanNo().trim());
         request.setLoanYear(request.getLoanYear().trim());
+        request.setBranchCode(request.getBranchCode().trim());
         return authService.getLoanInfo(request);
     }
 

@@ -34,31 +34,40 @@ public class LoanInquireService {
 
         String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
         String loanYearValue = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        String branchCode = request.getBranchCode() == null ? "" : request.getBranchCode().trim();
         if (!loanNo.matches("[0-9]{4}") || !loanYearValue.matches("[0-9]{4}")) {
             return errorResponse("loan_no and loan_year must each contain four digits");
+        }
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            return errorResponse("branch_code must be 1 to 4 letters or digits");
         }
 
         short loanYear = Short.parseShort(loanYearValue);
         logger.infof("Fetching loan details for loan_no: %s, loan_year: %s", loanNo, loanYearValue);
 
         try (Connection connection = datasources.getConnection()) {
-            Map<String, String> loanQuery = getLoanDetailsQuery.getLoanDetails(loanNo, loanYear);
+            Map<String, String> loanQuery = getLoanDetailsQuery.getLoanDetails(loanNo, loanYear, branchCode);
             LoanInquireGetResponseDTO loan;
-            String branchCode;
 
             try (PreparedStatement statement = connection.prepareStatement(loanQuery.get("queryString"))) {
                 statement.setString(1, loanNo);
                 statement.setShort(2, loanYear);
+                statement.setString(3, branchCode);
                 try (ResultSet result = statement.executeQuery()) {
                     if (!result.next()) {
                         return errorResponse("Loan " + loanNo + "/" + loanYearValue + " was not found");
+                    }
+
+                    String authStatus = result.getString("auth_status");
+                    if (authStatus != null && "PENDING".equalsIgnoreCase(authStatus.trim())) {
+                        return errorResponse(
+                                "Authorization is Pending against Loan No. " + loanNo + "/" + loanYearValue);
                     }
 
                     loan = mapLoan(result);
                     if (loan.ismBoolean()) {
                         return List.of(loan);
                     }
-                    branchCode = result.getString("branch_code");
                 }
             }
 

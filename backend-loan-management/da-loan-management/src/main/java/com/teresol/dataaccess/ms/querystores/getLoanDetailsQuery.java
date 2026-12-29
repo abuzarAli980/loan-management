@@ -30,22 +30,24 @@ public final class getLoanDetailsQuery {
               ON br.rate_id = l.base_rate_id
             WHERE l.loan_no = ?
               AND l.loan_year = ?
+              AND l.branch_code = ?
             """;
 
-    public static Map<String, String> getLoanDetails(String loanNo, short loanYear) {
-        return loanQueryMap(LOAN_QUERY, loanNo, loanYear);
+    public static Map<String, String> getLoanDetails(String loanNo, short loanYear, String branchCode) {
+        return loanQueryMap(LOAN_QUERY, loanNo, loanYear, branchCode);
     }
 
-    public static Map<String, String> getLoanModifyDetails(String loanNo, short loanYear) {
-        return loanQueryMap(LOAN_QUERY, loanNo, loanYear);
+    public static Map<String, String> getLoanModifyDetails(String loanNo, short loanYear, String branchCode) {
+        return loanQueryMap(LOAN_QUERY, loanNo, loanYear, branchCode);
     }
 
-    private static Map<String, String> loanQueryMap(String query, String loanNo, short loanYear) {
+    private static Map<String, String> loanQueryMap(String query, String loanNo, short loanYear, String branchCode) {
         Map<String, String> queryMap = queryMap(
                 query,
                 "Unable to retrieve loan details");
         queryMap.put("loanNo", loanNo);
         queryMap.put("loanYear", Short.toString(loanYear));
+        queryMap.put("branchCode", branchCode);
         return queryMap;
     }
 

@@ -25,7 +25,7 @@ public class AuthorizeLoan {
                         "   AND l.customer_no  = a.customer_no\n" + //
                         "   AND l.run_number   = a.run_number\n" + //
                         "   AND l.check_digit  = a.check_digit " +
-               "WHERE l.loan_option = ? AND l.auth_status = ? " + //
+               "WHERE l.branch_code = ? AND l.loan_option = ? AND l.auth_status = ? " + //
                         "ORDER BY l.loan_no, l.loan_year";
     }
 
@@ -67,7 +67,8 @@ public class AuthorizeLoan {
            "INNER JOIN LM1.cm_base_rate AS br " +
            "    ON l.base_rate_id = br.rate_id " +
            "WHERE l.loan_no = ? " +
-           "  AND l.loan_year = ?";
+           "  AND l.loan_year = ? " +
+           "  AND l.branch_code = ?";
     }
 
     // Authorize Book Loan SQL Queries
@@ -79,10 +80,38 @@ public class AuthorizeLoan {
                "WHERE loan_no = ? AND loan_year = ? ";
     }
 
+    public String authorizeBookLoanInsertHistorySql() {
+        return "INSERT INTO LM1.cm_loan_history ( " +
+                "loan_no, loan_year, seq_no, no_of_days, document_ref_no, remarks, " +
+                "loan_option, loan_status, auth_status, created_by, created_at, " +
+                "auth_by, auth_at, logged_at " +
+                ") " +
+                "SELECT " +
+                "l.loan_no, " +
+                "l.loan_year, " +
+                "(SELECT COALESCE(MAX(h2.seq_no), 0) + 1 " +
+                "FROM LM1.cm_loan_history AS h2 " +
+                "WHERE h2.loan_no = l.loan_no " +
+                "AND h2.loan_year = l.loan_year), " +
+                "l.no_of_days, " +
+                "l.document_ref_no, " +
+                "l.remarks, " +
+                "'BOOK', " +
+                "'ACTIVE', " +
+                "'AUTHORIZED', " +
+                "l.created_by, " +
+                "l.created_at, " +
+                "l.auth_by, " +
+                "l.auth_at, " +
+                "? " +
+                "FROM LM1.cm_loan AS l " +
+                "WHERE l.loan_no = ? AND l.loan_year = ?";
+    }
+
     public String authorizeBookLoanUpdateTransactionSql() {
         return "UPDATE LM1.transaction_table " +
                "SET status = 'AUTHORIZED', auth_by = ?, auth_date = ? " +
-               "WHERE narration_2 = ?";
+               "WHERE narration_2 = ? AND tran_no IN (1,2)";
     }
 
     public String authorizeBookLoanUpdateGlAccountSql() {
@@ -109,7 +138,10 @@ public class AuthorizeLoan {
         return "UPDATE LM1.cm_loan " +
                "SET auth_status = 'AUTHORIZED', " +
                "auth_by = ?, auth_at = ? " +
-               "WHERE loan_no = ? AND loan_year = ? ";
+               "WHERE loan_no = ? AND loan_year = ? " +
+               "AND UPPER(loan_option) = 'MODIFY' " +
+               "AND UPPER(loan_status) = 'ACTIVE' " +
+               "AND UPPER(auth_status) = 'PENDING'";
     }
 
     public String authorizeModifyLoanInsertHistorySql() {
@@ -179,15 +211,13 @@ public class AuthorizeLoan {
 
     public String authorizeCancelLoanUpdateGlAccountSql() {
         return "UPDATE LM1.gl_account " +
-            "SET shadow_credit = shadow_credit - ?, " +
-            "balance = balance + ? " +
+            "SET shadow_credit = shadow_credit - ? " +
             "WHERE branch_code = ? AND iden = ?";
     }
 
     public String authorizeCancelLoanUpdateAccountSql() {
         return "UPDATE LM1.account " +
-            "SET shadow_debit = shadow_debit - ?, " +
-            "ledger_balance = ledger_balance - ? " +
+            "SET shadow_debit = shadow_debit - ? " +
             "WHERE branch_code = ? AND account_type = ? " +
             "AND customer_no = ? AND run_number = ? " +
             "AND check_digit = ?";
@@ -220,7 +250,7 @@ public class AuthorizeLoan {
                 "?, " +
                 "?, " +
                 "'BOOK', " +
-                "'NEW', " +
+                "'CANCELLED', " +
                 "'REJECTED', " +
                 "l.created_by, " +
                 "l.created_at, " +
@@ -233,7 +263,7 @@ public class AuthorizeLoan {
     
     public String rejectBookLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED', auth_by = ?, auth_at = ? " +
+            "SET auth_status = 'REJECTED', loan_status = 'CANCELLED' auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 
@@ -256,7 +286,7 @@ public class AuthorizeLoan {
             "SET status = 'REJECTED', " +
             "auth_by = ?, " +
             "auth_date = ? " +
-            "WHERE narration_2 = ? ";
+            "WHERE narration_2 = ? AND tran_no IN (1,2)";
     }
 
     public String rejectBookLoanUpdateCreditLimitSql() {
@@ -269,6 +299,24 @@ public class AuthorizeLoan {
     }
 
     // Reject Modify Loan SQL Queries
+
+    public String rejectModifyLoanLockSql() {
+        return "SELECT loan_option, loan_status, auth_status, grant_date, deal_amount, applicable_rate " +
+                "FROM LM1.cm_loan " +
+                "WHERE loan_no = ? AND loan_year = ? " +
+                "FOR UPDATE";
+    }
+
+    public String rejectModifyLoanLastAuthorizedHistorySql() {
+        return "SELECT no_of_days, document_ref_no, remarks " +
+                "FROM LM1.cm_loan_history " +
+                "WHERE loan_no = ? AND loan_year = ? " +
+                "AND UPPER(loan_option) IN ('BOOK', 'MODIFY') " +
+                "AND UPPER(loan_status) = 'ACTIVE' " +
+                "AND UPPER(auth_status) = 'AUTHORIZED' " +
+                "ORDER BY seq_no DESC " +
+                "FETCH FIRST 1 ROW ONLY";
+    }
 
     public String rejectModifyLoanInsertHistorySql() {
         return "INSERT INTO LM1.cm_loan_history ( " +
@@ -283,9 +331,9 @@ public class AuthorizeLoan {
                 "FROM LM1.cm_loan_history AS h2 " +
                 "WHERE h2.loan_no = l.loan_no " +
                 "AND h2.loan_year = l.loan_year), " +
-                "?, " +
-                "?, " +
-                "?, " +
+                "l.no_of_days, " +
+                "l.document_ref_no, " +
+                "l.remarks, " +
                 "'MODIFY', " +
                 "'ACTIVE', " +
                 "'REJECTED', " +
@@ -295,13 +343,20 @@ public class AuthorizeLoan {
                 "?, " +
                 "? " +
                 "FROM LM1.cm_loan AS l " +
-                "WHERE l.loan_no = ? AND l.loan_year = ?";
+                "WHERE l.loan_no = ? AND l.loan_year = ? " +
+                "AND UPPER(l.loan_option) = 'MODIFY' " +
+                "AND UPPER(l.loan_status) = 'ACTIVE' " +
+                "AND UPPER(l.auth_status) = 'PENDING'";
     }
     
     public String rejectModifyLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED', auth_by = ?, auth_at = ? " +
-            "WHERE loan_no = ? AND loan_year = ?";
+            "SET no_of_days = ?, maturity_date = ?, profit_amount = ?, receivable_amount = ?, " +
+            "document_ref_no = ?, remarks = ?, auth_status = 'REJECTED', auth_by = ?, auth_at = ? " +
+            "WHERE loan_no = ? AND loan_year = ? " +
+            "AND UPPER(loan_option) = 'MODIFY' " +
+            "AND UPPER(loan_status) = 'ACTIVE' " +
+            "AND UPPER(auth_status) = 'PENDING'";
     }
 
     // Reject Cancel Loan SQL Queries
@@ -323,7 +378,7 @@ public class AuthorizeLoan {
                 "?, " +
                 "?, " +
                 "'CANCEL', " +
-                "'ACTIVE', " +
+                "'NEW', " +
                 "'REJECTED', " +
                 "l.created_by, " +
                 "l.created_at, " +
@@ -336,7 +391,7 @@ public class AuthorizeLoan {
 
     public String rejectCancelLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET loan_status = 'ACTIVE', auth_status = 'REJECTED', " +
+            "SET loan_status = 'NEW', loan_option = 'BOOK', auth_status = 'PENDING', " +
             "auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
@@ -361,5 +416,14 @@ public class AuthorizeLoan {
             "auth_by = ?, " +
             "auth_date = ? " +
             "WHERE narration_2 = ? AND tran_no IN (3,4)";
+    }
+
+    public String rejectCancelLoanUpdateCreditLimitSql() {
+        return "UPDATE LM1.credit_limit " +
+            "SET utilized_limit = utilized_limit + ?, " +
+            "outstanding_limit = outstanding_limit - ? " +
+            "WHERE branch_code = ? AND account_type = ? " +
+            "AND customer_no = ? AND run_number = ? " +
+            "AND check_digit = ?";
     }
 }

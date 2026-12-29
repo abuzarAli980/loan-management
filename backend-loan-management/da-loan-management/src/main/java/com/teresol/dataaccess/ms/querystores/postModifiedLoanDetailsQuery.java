@@ -3,11 +3,12 @@ package com.teresol.dataaccess.ms.querystores;
 public final class postModifiedLoanDetailsQuery {
 
     public static final String LOCK_LOAN = """
-            SELECT loan_no, loan_year, loan_option, loan_status,
+            SELECT loan_no, loan_year, loan_option, loan_status, auth_status,
                    grant_date, deal_amount, applicable_rate
             FROM LM1.cm_loan
             WHERE loan_no = ?
               AND loan_year = ?
+              AND branch_code = ?
             FOR UPDATE
             """;
 
@@ -25,8 +26,10 @@ public final class postModifiedLoanDetailsQuery {
                 remarks = ?
             WHERE loan_no = ?
               AND loan_year = ?
+              AND branch_code = ?
               AND UPPER(loan_option) <> 'CANCEL'
               AND UPPER(loan_status) NOT IN ('CANCELLED', 'NEW')
+              AND UPPER(COALESCE(auth_status, '')) <> 'PENDING'
             """;
 
     public static final String NEXT_HISTORY_SEQUENCE = """
