@@ -11,7 +11,7 @@ import { getSessionFooter } from "../../utilities/sessionFooter";
 
 const hocName = "CRM_LM_UC1_ASSIGN_LIMIT";
 
-const ACCOUNT_NUMBER_DIGITS = 13;
+const CUSTOMER_NUMBER_DIGITS = 6;
 
 // Unwrap whatever the UI component emits (raw value, {value}, or DOM event)
 function unwrap(val) {
@@ -28,7 +28,7 @@ function errorText(error) {
   return String(error?.errorMessage ?? error?.message ?? "");
 }
 
-function accountDigits(value) {
+function customerDigits(value) {
   return String(value ?? "").replace(/-/g, "").trim();
 }
 
@@ -38,7 +38,7 @@ function formatLimit(value) {
 
 function parseLimit(value) {
   const normalized = String(unwrap(value) ?? "").replace(/,/g, "").trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(normalized)) return null;
 
   const amount = Number(normalized);
   return Number.isFinite(amount) ? amount : null;
@@ -69,11 +69,19 @@ function hocSetup(props) {
         BranchDropDownValue: "",
         BranchDropDownList: [],
       },
-      AccountNoTextBox: {
-        label: "Customer No",
-        isVisible: true,
+      CustomerNoTextBox: {
+        label: "Customer No.",
+        dataType: "alphaNumeric",
+        inputLength: 30,
+        textColor: "black",
+        labelColor: "black",
+        labelFontWeight: "",
+        mandatory: false,
+        backgroundColor: "white",
+        textAlignment: "left",
+        CustomerNoTextBoxValue: "",
         isDisabled: false,
-        AccountNoTextBoxValue: "",
+        isVisible: true,
       },
       LimitTextBox: {
         label: "Limit",
@@ -92,10 +100,10 @@ function hocSetup(props) {
   const cp = () => config.value.componentProps;
 
   let customerNo = "";
-  let loadedAccountNo = "";
+  let loadedCustomerNo = "";
   let limitAmount = "";
   let lookupPromise = null;
-  let lookupPromiseAccountNo = "";
+  let lookupPromiseCustomerNo = "";
 
   async function showError(error) {
     if (FsmAjax.isFsmError(error)) {
@@ -112,8 +120,8 @@ function hocSetup(props) {
 
   function setCustomerNo(value) {
     customerNo = String(unwrap(value) ?? "");
-    if (loadedAccountNo && accountDigits(customerNo) !== loadedAccountNo) {
-      loadedAccountNo = "";
+    if (loadedCustomerNo && customerDigits(customerNo) !== loadedCustomerNo) {
+      loadedCustomerNo = "";
       limitAmount = "";
       cp().LimitTextBox.LimitTextBoxValue = "";
     }
@@ -125,23 +133,22 @@ function hocSetup(props) {
   }
 
   async function lookupCustomerLimit() {
-    const digits = accountDigits(customerNo);
-    if (!digits) return false;
-    if (!/^\d+$/.test(digits) || digits.length !== ACCOUNT_NUMBER_DIGITS) {
-      await helper.alert("Please enter correct account number", "Message");
+    const digits = customerDigits(customerNo);
+    if (!/^\d{6}$/.test(digits)) {
+      await helper.alert("Please enter correct customer number", "Message");
       return false;
     }
-    if (loadedAccountNo === digits) return true;
-    if (lookupPromise && lookupPromiseAccountNo === digits) {
+    if (loadedCustomerNo === digits) return true;
+    if (lookupPromise && lookupPromiseCustomerNo === digits) {
       return lookupPromise;
     }
 
-    lookupPromiseAccountNo = digits;
+    lookupPromiseCustomerNo = digits;
     lookupPromise = (async () => {
       try {
         const res = await fsm.post("MS1000_OK_BTN", {
           branch: cp().BranchDropDown.BranchDropDownValue,
-          accountNo: digits,
+          customerNo: digits,
         });
         const customer = res?.customerData ?? res;
         const totalLimit = parseLimit(customer?.totalLimit);
@@ -150,17 +157,17 @@ function hocSetup(props) {
           await helper.alert("Customer limit was not returned", "Error");
           return false;
         }
-        if (accountDigits(customerNo) !== digits) return false;
+        if (customerDigits(customerNo) !== digits) return false;
 
-        loadedAccountNo = digits;
+        loadedCustomerNo = digits;
         limitAmount = formatLimit(totalLimit);
         cp().LimitTextBox.LimitTextBoxValue = limitAmount;
         return true;
       } catch (error) {
-        if (accountDigits(customerNo) !== digits) return false;
+        if (customerDigits(customerNo) !== digits) return false;
         if (/not found/i.test(errorText(error))) {
           await helper.alert(
-            "Please enter correct account number",
+            "Please enter correct customer number",
             "Message"
           );
         } else {
@@ -176,15 +183,15 @@ function hocSetup(props) {
     } finally {
       if (lookupPromise === activeLookup) {
         lookupPromise = null;
-        lookupPromiseAccountNo = "";
+        lookupPromiseCustomerNo = "";
       }
     }
   }
 
   async function addLimit() {
-    const digits = accountDigits(customerNo);
-    if (!/^\d+$/.test(digits) || digits.length !== ACCOUNT_NUMBER_DIGITS) {
-      await helper.alert("Please enter correct account number", "Message");
+    const digits = customerDigits(customerNo);
+    if (!/^\d{6}$/.test(digits)) {
+      await helper.alert("Please enter correct customer number", "Message");
       return;
     }
 
@@ -192,14 +199,17 @@ function hocSetup(props) {
 
     const totalLimit = parseLimit(limitAmount);
     if (totalLimit === null) {
-      await helper.alert("Please enter a valid limit", "Message");
+      await helper.alert(
+        "Limit must not exceed 12 digits with up to 2 decimal places",
+        "Message"
+      );
       return;
     }
 
     try {
       await fsm.post("MS1000_ADD_BTN", {
         branch: cp().BranchDropDown.BranchDropDownValue,
-        accountNo: digits,
+        customerNo: digits,
         totalLimit,
       });
       close(false);
@@ -217,9 +227,9 @@ function hocSetup(props) {
       handlers: {
         "BranchDropDown-onChange": (val) => setBranch(unwrap(val)),
 
-        "AccountNoTextBox-onKeyUp": setCustomerNo,
-        "AccountNoTextBox-onChange": setCustomerNo,
-        "AccountNoTextBox-onBlur": async (val) => {
+        "CustomerNoTextBox-onKeyUp": setCustomerNo,
+        "CustomerNoTextBox-onChange": setCustomerNo,
+        "CustomerNoTextBox-onBlur": async (val) => {
           setCustomerNo(val);
           await lookupCustomerLimit();
         },

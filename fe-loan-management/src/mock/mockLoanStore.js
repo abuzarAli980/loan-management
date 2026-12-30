@@ -32,8 +32,22 @@ function loadDb() {
             (existing) => existing.accountNo === customer.accountNo
           )
       );
+      const customerNumbersChanged = db.customers.some((customer) => {
+        const initialCustomer = INITIAL_CUSTOMERS.find(
+          (initial) => initial.accountNo === customer.accountNo
+        );
+        if (!initialCustomer || customer.customerNo === initialCustomer.customerNo) {
+          return false;
+        }
+        customer.customerNo = initialCustomer.customerNo;
+        return true;
+      });
 
-      if (newSamples.length > 0 || newCustomers.length > 0) {
+      if (
+        newSamples.length > 0 ||
+        newCustomers.length > 0 ||
+        customerNumbersChanged
+      ) {
         db.loans.push(...JSON.parse(JSON.stringify(newSamples)));
         db.customers.push(...JSON.parse(JSON.stringify(newCustomers)));
         db.nextLoanSeq = Math.max(Number(db.nextLoanSeq) || 1, 9);
@@ -66,21 +80,13 @@ function normalizeAcc(val) {
   return String(val || "").replace(/-/g, "").trim();
 }
 
-function findCustomerRecord(db, input, allowAccountPrefix = false) {
+function findCustomerRecord(db, input) {
   const cleaned = normalizeAcc(input);
-  const exactMatch = db.customers.find(
+  return db.customers.find(
     (customer) =>
       normalizeAcc(customer.accountNo) === cleaned ||
       customer.customerNo === cleaned
   );
-  if (exactMatch || !allowAccountPrefix || cleaned.length !== 13) {
-    return exactMatch;
-  }
-
-  const prefixMatches = db.customers.filter((customer) =>
-    normalizeAcc(customer.accountNo).startsWith(cleaned)
-  );
-  return prefixMatches.length === 1 ? prefixMatches[0] : undefined;
 }
 
 function createLoanVoucherRows(db, loan) {
@@ -137,13 +143,17 @@ export const mockLoanStore = {
     return findCustomerRecord(loadDb(), input);
   },
 
-  findCustomerByAccountNumberWithoutBranchCode(input) {
-    return findCustomerRecord(loadDb(), input, true);
+  findCustomerByCustomerNo(input) {
+    const cleaned = normalizeAcc(input);
+    return loadDb().customers.find((customer) => customer.customerNo === cleaned);
   },
 
-  updateCustomerLimit(accountNo, totalLimit) {
+  updateCustomerLimit(customerNo, totalLimit) {
     const db = loadDb();
-    const customer = findCustomerRecord(db, accountNo, true);
+    const cleaned = normalizeAcc(customerNo);
+    const customer = db.customers.find(
+      (record) => record.customerNo === cleaned
+    );
     if (!customer) return { mBoolean: true, errorMessage: "Customer not found" };
     if (customer.currencyCode !== "PKR") {
       return {
