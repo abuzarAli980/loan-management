@@ -35,6 +35,10 @@ public class AuthService {
         return loanDataAccessClientObj.authorizeBookLoan(request);
     }
 
+    public List<VoucherEntryResDto> getVoucherEntries(VoucherEntryReqDto request) {
+        return loanDataAccessClientObj.getVoucherEntries(request);
+    }
+
     public List<LoanDecisionResDto> authorizeModifyLoan(AuthModifyReqDto request) {
         return loanDataAccessClientObj.authorizeModifyLoan(request);
     }

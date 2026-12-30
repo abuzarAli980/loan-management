@@ -6,14 +6,6 @@ public class UpdateDateResponseDTO {
     private String errorMessage;
     private boolean mBoolean;
 
-    public UpdateDateResponseDTO() {
-    }
-
-    public UpdateDateResponseDTO(String errorMessage) {
-        this.errorMessage = errorMessage;
-        this.mBoolean = true;
-    }
-
     public static UpdateDateResponseDTO success() {
         UpdateDateResponseDTO response = new UpdateDateResponseDTO();
         response.errorMessage = null;
@@ -39,6 +31,9 @@ public class UpdateDateResponseDTO {
     }
 
     public static UpdateDateResponseDTO error(String errorMessage) {
-        return new UpdateDateResponseDTO(errorMessage);
+        UpdateDateResponseDTO response = new UpdateDateResponseDTO();
+        response.errorMessage = errorMessage;
+        response.mBoolean = true;
+        return response;
     }
 }

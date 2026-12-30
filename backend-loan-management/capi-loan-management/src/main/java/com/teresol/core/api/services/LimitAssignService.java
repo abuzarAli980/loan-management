@@ -28,7 +28,7 @@ public class LimitAssignService {
             return dataAccessClient.getLimit(request);
         } catch (Exception e) {
             logger.error("Unable to retrieve limit from data access", e);
-            return List.of(new LimitAssignResponseDTO("Unable to fetch limit"));
+            return List.of(LimitAssignResponseDTO.error("Unable to fetch limit"));
         }
     }
 

@@ -6,14 +6,6 @@ public class UpdateLimitResponseDTO {
     private String errorMessage;
     private boolean mBoolean;
 
-    public UpdateLimitResponseDTO() {
-    }
-
-    public UpdateLimitResponseDTO(String errorMessage) {
-        this.errorMessage = errorMessage;
-        this.mBoolean = true;
-    }
-
     public static UpdateLimitResponseDTO success() {
         UpdateLimitResponseDTO response = new UpdateLimitResponseDTO();
         response.errorMessage = null;
@@ -39,6 +31,9 @@ public class UpdateLimitResponseDTO {
     }
 
     public static UpdateLimitResponseDTO error(String errorMessage) {
-        return new UpdateLimitResponseDTO(errorMessage);
+        UpdateLimitResponseDTO response = new UpdateLimitResponseDTO();
+        response.errorMessage = errorMessage;
+        response.mBoolean = true;
+        return response;
     }
 }

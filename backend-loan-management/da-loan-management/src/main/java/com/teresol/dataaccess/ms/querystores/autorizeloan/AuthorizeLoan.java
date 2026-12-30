@@ -49,7 +49,7 @@ public class AuthorizeLoan {
            "    cl.outstanding_limit AS outstanding_amount, " +
            "    l.grant_date, " +
            "    l.deal_amount, " +
-           "    l.document_ref_no, " +
+           "    l.document_ref_no AS doc_ref_no, " +
            "    l.remarks, " +
            "    l.accrual_markup, " +
            "    l.no_of_days, " +
@@ -69,6 +69,10 @@ public class AuthorizeLoan {
            "WHERE l.loan_no = ? " +
            "  AND l.loan_year = ? " +
            "  AND l.branch_code = ?";
+    }
+
+    public String getLoanBranchCodeSql() {
+        return "SELECT branch_code FROM LM1.cm_loan WHERE loan_no = ? AND loan_year = ?";
     }
 
     // Authorize Book Loan SQL Queries
@@ -112,6 +116,26 @@ public class AuthorizeLoan {
         return "UPDATE LM1.transaction_table " +
                "SET status = 'AUTHORIZED', auth_by = ?, auth_date = ? " +
                "WHERE narration_2 = ? AND tran_no IN (1,2)";
+    }
+
+    public String getVoucherEntriesSql() {
+        return "SELECT t.tran_code, t.voucher_no, t.voucher_year, t.tran_no, " +
+               "t.account_type, t.customer_no, t.run_number, t.check_digit, a.account_title, " +
+               "t.gl_iden, t.gl_main_head, t.gl_sub_head_1, t.gl_sub_head_2, " +
+               "t.gl_run_number, t.gl_check_digit, g.gl_title, " +
+               "COALESCE(t.currency, a.currency, g.currency) AS currency, t.amount AS deal_amount " +
+               "FROM LM1.transaction_table AS t " +
+               "LEFT JOIN LM1.account AS a " +
+               "ON t.branch_code = a.branch_code AND t.account_type = a.account_type " +
+               "AND t.customer_no = a.customer_no AND t.run_number = a.run_number " +
+               "AND t.check_digit = a.check_digit " +
+               "LEFT JOIN LM1.gl_account AS g " +
+               "ON t.branch_code = g.branch_code AND t.gl_iden = g.iden " +
+               "AND t.gl_main_head = g.main_head AND t.gl_sub_head_1 = g.sub_head_1 " +
+               "AND t.gl_sub_head_2 = g.sub_head_2 AND t.gl_run_number = g.run_number " +
+               "AND t.gl_check_digit = g.check_digit " +
+               "WHERE t.narration_2 = ? AND t.tran_no IN (1,2) " +
+               "ORDER BY t.tran_no";
     }
 
     public String authorizeBookLoanUpdateGlAccountSql() {
@@ -293,9 +317,7 @@ public class AuthorizeLoan {
         return "UPDATE LM1.credit_limit " +
             "SET utilized_limit = utilized_limit - ?, " +
             "outstanding_limit = outstanding_limit + ? " +
-            "WHERE branch_code = ? AND account_type = ? " +
-            "AND customer_no = ? AND run_number = ? " +
-            "AND check_digit = ?";
+            "WHERE branch_code = ? AND customer_no = ?";
     }
 
     // Reject Modify Loan SQL Queries
@@ -422,8 +444,6 @@ public class AuthorizeLoan {
         return "UPDATE LM1.credit_limit " +
             "SET utilized_limit = utilized_limit + ?, " +
             "outstanding_limit = outstanding_limit - ? " +
-            "WHERE branch_code = ? AND account_type = ? " +
-            "AND customer_no = ? AND run_number = ? " +
-            "AND check_digit = ?";
+            "WHERE branch_code = ? AND customer_no = ?";
     }
 }

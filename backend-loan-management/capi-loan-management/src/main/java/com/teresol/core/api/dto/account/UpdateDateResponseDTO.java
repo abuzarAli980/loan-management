@@ -7,16 +7,11 @@ public class UpdateDateResponseDTO {
     private String errorMessage;
     private boolean mBoolean;
 
-    public UpdateDateResponseDTO() {
-    }
-
-    public UpdateDateResponseDTO(String errorMessage) {
-        this.errorMessage = errorMessage;
-        this.mBoolean = true;
-    }
-
     public static UpdateDateResponseDTO error(String errorMessage) {
-        return new UpdateDateResponseDTO(errorMessage);
+        UpdateDateResponseDTO dto = new UpdateDateResponseDTO();
+        dto.setErrorMessage(errorMessage);
+        dto.setmBoolean(true);
+        return dto;
     }
 
     public String getErrorMessage() {

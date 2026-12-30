@@ -63,20 +63,31 @@ public class LoanBookService {
         if (!isValidAccount(request)) {
             return LimitsInfoResponseDTO.error("Invalid Parameters");
         }
-        try (Connection connection = datasources.getConnection();
-                PreparedStatement statement = connection.prepareStatement(LoanBookQueries.GET_LIMITS_INFO)) {
-            setAccount(statement, request);
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    return LimitsInfoResponseDTO.error("No active limit found for this account");
+        try (Connection connection = datasources.getConnection()) {
+            try (PreparedStatement accountStatement = connection.prepareStatement(LoanBookQueries.GET_ACCOUNT)) {
+                setAccount(accountStatement, request);
+                try (ResultSet account = accountStatement.executeQuery()) {
+                    if (!account.next()) {
+                        return LimitsInfoResponseDTO.error("Account number does not exist");
+                    }
+                    if (!"PKR".equals(account.getString("currency"))) {
+                        return LimitsInfoResponseDTO.error("Only PKR accounts are allowed");
+                    }
                 }
-                LimitsInfoResponseDTO limits = new LimitsInfoResponseDTO();
-                limits.setLimitAmount(result.getBigDecimal("limit_amount"));
-                limits.setOutstandingLimit(result.getBigDecimal("outstanding_limit"));
-                limits.setUtilizedLimit(result.getBigDecimal("utilized_limit"));
-                limits.setmBoolean(false);
-                return limits;
+            }
+            try (PreparedStatement statement = connection.prepareStatement(LoanBookQueries.GET_LIMITS_INFO)) {
+                setCustomer(statement, request);
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        return LimitsInfoResponseDTO.error("No active limit found for this customer");
+                    }
+                    LimitsInfoResponseDTO limits = new LimitsInfoResponseDTO();
+                    limits.setLimitAmount(result.getBigDecimal("limit_amount"));
+                    limits.setOutstandingLimit(result.getBigDecimal("outstanding_limit"));
+                    limits.setUtilizedLimit(result.getBigDecimal("utilized_limit"));
+                    limits.setmBoolean(false);
+                    return limits;
+                }
             }
         }
     }
@@ -107,6 +118,11 @@ public class LoanBookService {
         statement.setString(3, request.getCustomerNo());
         statement.setString(4, request.getRunNumber());
         statement.setString(5, request.getCheckDigit());
+    }
+
+    private void setCustomer(PreparedStatement statement, LoanBookRequestDTO request) throws SQLException {
+        statement.setString(1, request.getBranchCode());
+        statement.setString(2, request.getCustomerNo());
     }
 
     // ----- Book loan (POST) -----
@@ -277,7 +293,7 @@ public class LoanBookService {
 
     private Limit getLimit(Connection connection, BookLoanRequestDTO r) throws SQLException {
         try (PreparedStatement statement = prepare(connection, LoanBookQueries.GET_LIMIT_FOR_BOOKING,
-                r.getBranchCode(), r.getAccountType(), r.getCustomerNo(), r.getRunNumber(), r.getCheckDigit());
+                r.getBranchCode(), r.getCustomerNo());
                 ResultSet rs = statement.executeQuery()) {
             return rs.next()
                     ? new Limit(rs.getString("limit_no"), rs.getInt("limit_year"),

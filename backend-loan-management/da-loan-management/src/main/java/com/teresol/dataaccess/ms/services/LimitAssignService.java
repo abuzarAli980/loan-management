@@ -28,8 +28,7 @@ public class LimitAssignService {
                     request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
             try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT)) {
 
-                setAccount(statement, 1, request.getBranchCode(), request.getAccountType(),
-                        request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+                setCustomer(statement, 1, request.getBranchCode(), request.getCustomerNo());
 
                 try (ResultSet result = statement.executeQuery()) {
                     if (!result.next()) {
@@ -87,8 +86,8 @@ public class LimitAssignService {
         try (PreparedStatement update = connection.prepareStatement(LimitAssignQueries.UPDATE_LIMIT)) {
             update.setBigDecimal(1, newLimit);
             update.setBigDecimal(2, newLimit);
-            setAccount(update, 3, request);
-            update.setBigDecimal(8, newLimit);
+            setCustomer(update, 3, request.getBranchCode(), request.getCustomerNo());
+            update.setBigDecimal(5, newLimit);
 
             if (update.executeUpdate() == 0) {
                 throw new LimitException(409, "Limit changed while updating, please try again");
@@ -99,7 +98,7 @@ public class LimitAssignService {
     private BigDecimal findLimit(Connection connection, UpdateLimitRequestDTO request)
             throws SQLException, LimitException {
         try (PreparedStatement find = connection.prepareStatement(LimitAssignQueries.FIND_LIMIT)) {
-            setAccount(find, 1, request);
+            setCustomer(find, 1, request.getBranchCode(), request.getCustomerNo());
             try (ResultSet result = find.executeQuery()) {
                 if (!result.next()) {
                     return null;
@@ -142,13 +141,20 @@ public class LimitAssignService {
         try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.INSERT_LIMIT)) {
             statement.setString(1, Long.toString(nextLimitNo));
             statement.setShort(2, year);
-            setAccount(statement, 3, request);
-            statement.setBigDecimal(8, amount);
-            statement.setBigDecimal(9, amount);
+            statement.setString(3, request.getBranchCode());
+            statement.setString(4, request.getCustomerNo());
+            statement.setBigDecimal(5, amount);
+            statement.setBigDecimal(6, amount);
             if (statement.executeUpdate() != 1) {
-                throw new SQLException("Unable to create the account limit");
+                throw new SQLException("Unable to create the customer limit");
             }
         }
+    }
+
+    private void setCustomer(PreparedStatement statement, int start, String branchCode, String customerNo)
+            throws SQLException {
+        statement.setString(start, branchCode);
+        statement.setString(start + 1, customerNo);
     }
 
     private void setAccount(PreparedStatement statement, int start, UpdateLimitRequestDTO request)

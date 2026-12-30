@@ -161,14 +161,10 @@ public class MainResource {
         try {
         return List.of(limitAssignService.getLimit(request));
         } catch (LimitAssignService.LimitException e) {
-        LimitAssignResponseDTO error = new LimitAssignResponseDTO(e.getMessage());
-        error.setmBoolean(true);
-        return List.of(error);
+        return List.of(LimitAssignResponseDTO.error(e.getMessage()));
         } catch (SQLException e) {
         logger.error("Exception in da_getLimit", e);
-        LimitAssignResponseDTO error = new LimitAssignResponseDTO("Unable to fetch limit");
-        error.setmBoolean(true);
-        return List.of(error);
+        return List.of(LimitAssignResponseDTO.error("Unable to fetch limit"));
         }
     }
 
@@ -246,6 +242,15 @@ public class MainResource {
             AuthBookReqDto request) {
         return ApiResponseFactory.loanDecisionReply(
                 "authorize book loan", () -> authService.authorizeBookLoan(request), logger, utility);
+    }
+
+    @GET
+    @Path("/da_getVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<VoucherEntryResDto> getVoucherEntries(
+            @BeanParam VoucherEntryReqDto request) throws SQLException {
+        return authService.getVoucherEntries(request);
     }
 
     @PUT

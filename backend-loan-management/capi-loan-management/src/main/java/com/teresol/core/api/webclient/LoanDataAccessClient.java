@@ -111,6 +111,11 @@ public interface LoanDataAccessClient {
     @Produces(MediaType.APPLICATION_JSON)
     List<LoanDecisionResDto> authorizeBookLoan(AuthBookReqDto request);
 
+    @GET
+    @Path("/da_getVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    List<VoucherEntryResDto> getVoucherEntries(@BeanParam VoucherEntryReqDto request);
+
     @PUT
     @Path("/da_authorizeModifyLoan")
     @Consumes(MediaType.APPLICATION_JSON)

@@ -164,6 +164,13 @@ public class MainResource {
         return authService.authorizeBookLoan(request);
     }
 
+    @GET
+    @Path("/getVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<VoucherEntryResDto> getVoucherEntries(@BeanParam VoucherEntryReqDto request) {
+        return authService.getVoucherEntries(request);
+    }
+
     @PUT
     @Path("/authorizeModifyLoan")
     @Consumes(MediaType.APPLICATION_JSON)

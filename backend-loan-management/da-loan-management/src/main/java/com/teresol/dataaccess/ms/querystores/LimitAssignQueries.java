@@ -6,24 +6,24 @@ public class LimitAssignQueries {
             "COALESCE(MAX(utilized_limit), 0) AS UTILIZED_LIMIT, " +
             "COALESCE(MAX(outstanding_limit), 0) AS OUTSTANDING_LIMIT " +
             "FROM LM1.credit_limit " +
-            "WHERE branch_code = ? AND account_type = ? AND customer_no = ? " +
-            "AND run_number = ? AND check_digit = ? AND status = 'A' " +
+            "WHERE branch_code = ? AND customer_no = ? AND status = 'A' " +
             "WITH UR";
 
     private static final String BY_ACCOUNT = "WHERE branch_code = ? AND account_type = ? AND customer_no = ? " +
             "AND run_number = ? AND check_digit = ?";
+    private static final String BY_CUSTOMER = "WHERE branch_code = ? AND customer_no = ?";
 
     public static final String FIND_ACCOUNT = "SELECT currency FROM LM1.account " + BY_ACCOUNT + " WITH UR";
 
     // Used to check the account before an update
-    public static final String FIND_LIMIT = "SELECT utilized_limit, status FROM LM1.credit_limit " + BY_ACCOUNT;
+    public static final String FIND_LIMIT = "SELECT utilized_limit, status FROM LM1.credit_limit " + BY_CUSTOMER;
 
     // Update: the utilized_limit condition also covers a change made after the
     // check
     public static final String UPDATE_LIMIT = "UPDATE LM1.credit_limit " +
             "SET limit_amount = CAST(? AS DECIMAL(14, 2)), " +
             "outstanding_limit = CAST(? AS DECIMAL(14, 2)) - utilized_limit " +
-            BY_ACCOUNT + " AND status = 'A' AND utilized_limit <= CAST(? AS DECIMAL(14, 2))";
+            BY_CUSTOMER + " AND status = 'A' AND utilized_limit <= CAST(? AS DECIMAL(14, 2))";
 
     public static final String LOCK_LIMIT_TABLE = "LOCK TABLE LM1.credit_limit IN EXCLUSIVE MODE";
 
@@ -34,7 +34,7 @@ public class LimitAssignQueries {
             "FROM LM1.credit_limit WHERE limit_year = ?";
 
     public static final String INSERT_LIMIT = "INSERT INTO LM1.credit_limit (" +
-            "limit_no, limit_year, branch_code, account_type, customer_no, run_number, check_digit, " +
+            "limit_no, limit_year, branch_code, customer_no, " +
             "limit_amount, utilized_limit, outstanding_limit, status) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'A')";
+            "VALUES (?, ?, ?, ?, ?, 0, ?, 'A')";
 }

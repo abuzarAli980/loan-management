@@ -4,13 +4,14 @@ public class LoanBookQueries {
 
     private static final String BY_ACCOUNT = "WHERE branch_code = ? AND account_type = ? AND customer_no = ? " +
             "AND run_number = ? AND check_digit = ?";
+    private static final String BY_CUSTOMER = "WHERE branch_code = ? AND customer_no = ?";
 
     public static final String GET_ACCOUNT_TITLE = "SELECT account_title, currency FROM LM1.account " + BY_ACCOUNT
             + " WITH UR";
 
     public static final String GET_LIMITS_INFO = "SELECT limit_amount, outstanding_limit, utilized_limit FROM LM1.credit_limit "
             +
-            BY_ACCOUNT + " AND status = 'A' WITH UR";
+            BY_CUSTOMER + " AND status = 'A' WITH UR";
 
     public static final String GET_ALL_BASE_RATE = "SELECT base_type, rate_value FROM LM1.cm_base_rate WITH UR";
 
@@ -28,7 +29,7 @@ public class LoanBookQueries {
 
     public static final String GET_LIMIT_FOR_BOOKING = "SELECT limit_no, limit_year, outstanding_limit FROM LM1.credit_limit "
             +
-            BY_ACCOUNT + " AND status = 'A'";
+            BY_CUSTOMER + " AND status = 'A'";
 
     public static final String GET_BASE_RATE = "SELECT rate_id, rate_value FROM LM1.cm_base_rate " +
             "WHERE base_type = ? AND effective_date <= ? " +

@@ -1,7 +1,7 @@
 package com.teresol.dataaccess.ms.dto.authorize;
 
 import java.math.BigDecimal;
-import java.sql.Date;
+import java.time.LocalDate;
 
 import com.teresol.dataaccess.ms.util.Table;
 import com.teresol.dataaccess.ms.util.ResponseParam;
@@ -22,7 +22,7 @@ public class LoanInfoResDto {
     private BigDecimal outstandingAmount;
 
     @Table(column = "grant_date")
-    private Date grantDate;
+    private LocalDate grantDate;
 
     @Table(column = "deal_amount")
     private BigDecimal dealAmount;
@@ -40,7 +40,7 @@ public class LoanInfoResDto {
     private Integer noOfDays;
 
     @Table(column = "maturity_date")
-    private Date maturityDate;
+    private LocalDate maturityDate;
     
     @Table(column = "base_type")
     private String baseType;
@@ -97,11 +97,11 @@ public class LoanInfoResDto {
         this.outstandingAmount = outstandingAmount;
     }
 
-    public Date getGrantDate() {
+    public LocalDate getGrantDate() {
         return grantDate;
     }
 
-    public void setGrantDate(Date grantDate) {
+    public void setGrantDate(LocalDate grantDate) {
         this.grantDate = grantDate;
     }
 
@@ -145,11 +145,11 @@ public class LoanInfoResDto {
         this.noOfDays = noOfDays;
     }
 
-    public Date getMaturityDate() {
+    public LocalDate getMaturityDate() {
         return maturityDate;
     }
 
-    public void setMaturityDate(Date maturityDate) {
+    public void setMaturityDate(LocalDate maturityDate) {
         this.maturityDate = maturityDate;
     }
 

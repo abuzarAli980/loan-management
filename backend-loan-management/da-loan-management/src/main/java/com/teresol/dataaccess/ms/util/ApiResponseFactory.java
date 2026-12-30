@@ -14,14 +14,14 @@ public final class ApiResponseFactory {
 
     public static List<UpdateDateResponseDTO> systemDateReply(int status, String message) {
         UpdateDateResponseDTO response = status >= 400
-                ? new UpdateDateResponseDTO(message)
+                ? UpdateDateResponseDTO.error(message)
                 : UpdateDateResponseDTO.success();
         return List.of(response);
     }
 
     public static List<UpdateLimitResponseDTO> limitReply(int status, String message) {
         UpdateLimitResponseDTO response = status >= 400
-                ? new UpdateLimitResponseDTO(message)
+                ? UpdateLimitResponseDTO.error(message)
                 : UpdateLimitResponseDTO.success();
         return List.of(response);
     }

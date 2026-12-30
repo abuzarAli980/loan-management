@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ import java.util.Locale;
 
 import com.teresol.dataaccess.ms.connection.Datasources;
 import com.teresol.dataaccess.ms.dto.authorize.*;
+import com.teresol.dataaccess.ms.querystores.LoanBookQueries;
 import com.teresol.dataaccess.ms.querystores.autorizeloan.AuthorizeLoan;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -141,13 +143,15 @@ public class AuthService {
                     response.setLoanYear(rs.getString("loan_year"));
                     response.setLimitAmount(rs.getBigDecimal("limit_amount"));
                     response.setOutstandingAmount(rs.getBigDecimal("outstanding_amount"));
-                    response.setGrantDate(rs.getDate("grant_date"));
+                    Date grantDate = rs.getDate("grant_date");
+                    response.setGrantDate(grantDate == null ? null : grantDate.toLocalDate());
                     response.setDealAmount(rs.getBigDecimal("deal_amount"));
                     response.setRemarks(rs.getString("remarks"));
                     response.setAccrualMarkup(rs.getBigDecimal("accrual_markup"));
                     response.setDocumentRefNo(rs.getString("doc_ref_no"));
                     response.setNoOfDays(rs.getInt("no_of_days"));
-                    response.setMaturityDate(rs.getDate("maturity_date"));
+                    Date maturityDate = rs.getDate("maturity_date");
+                    response.setMaturityDate(maturityDate == null ? null : maturityDate.toLocalDate());
                     response.setBaseType(rs.getString("base_type"));
                     response.setRateValue(rs.getBigDecimal("rate_value"));
                     response.setSpreadRate(rs.getBigDecimal("spread_rate"));
@@ -196,11 +200,13 @@ public class AuthService {
         }
 
         try (Connection connection = datasources.getConnection()) {
+            LocalDateTime authAt = getBusinessAuthAt(
+                    connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt());
             int loanRows;
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeBookLoanUpdateLoanSql())) {
                 statement.setString(1, request.getAuthBy());
-                        statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                        statement.setTimestamp(2, Timestamp.valueOf(authAt));
                         statement.setString(3, request.getLoanNo());
                         statement.setString(4, request.getLoanYear());
                 loanRows = statement.executeUpdate();
@@ -212,7 +218,7 @@ public class AuthService {
             int historyRows;
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeBookLoanInsertHistorySql())) {
-                statement.setTimestamp(1, Timestamp.valueOf(request.getAuthAt()));
+                statement.setTimestamp(1, Timestamp.valueOf(authAt));
                 statement.setString(2, request.getLoanNo());
                 statement.setString(3, request.getLoanYear());
                 historyRows = statement.executeUpdate();
@@ -225,7 +231,7 @@ public class AuthService {
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeBookLoanUpdateTransactionSql())) {
                 statement.setString(1, request.getAuthBy());
-                statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                statement.setTimestamp(2, Timestamp.valueOf(authAt));
                 statement.setString(3, request.getNarration2());
                 transactionRows = statement.executeUpdate();
             }
@@ -267,6 +273,44 @@ public class AuthService {
         return decisionResponse("ACTIVE", "AUTHORIZED", "Loan authorization completed successfully");
     }
 
+    public List<VoucherEntryResDto> getVoucherEntries(VoucherEntryReqDto request) throws SQLException {
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
+        }
+        requireNonBlank(request.getNarration2(), "narration2");
+
+        List<VoucherEntryResDto> entries = new ArrayList<>();
+        try (Connection connection = datasources.getConnection();
+                PreparedStatement statement = connection.prepareStatement(authorizeLoan.getVoucherEntriesSql())) {
+            statement.setString(1, request.getNarration2().trim());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    VoucherEntryResDto entry = new VoucherEntryResDto();
+                    entry.setTranCode(result.getString("tran_code"));
+                    entry.setVoucherNo(result.getString("voucher_no"));
+                    entry.setVoucherYear(result.getInt("voucher_year"));
+                    entry.setTranNo(result.getInt("tran_no"));
+                    entry.setAccountType(result.getString("account_type"));
+                    entry.setCustomerNo(result.getString("customer_no"));
+                    entry.setRunNumber(result.getString("run_number"));
+                    entry.setCheckDigit(result.getString("check_digit"));
+                    entry.setAccountTitle(result.getString("account_title"));
+                    entry.setGlIden(result.getString("gl_iden"));
+                    entry.setGlMainHead(result.getString("gl_main_head"));
+                    entry.setGlSubHead1(result.getString("gl_sub_head_1"));
+                    entry.setGlSubHead2(result.getString("gl_sub_head_2"));
+                    entry.setGlRunNumber(result.getString("gl_run_number"));
+                    entry.setGlCheckDigit(result.getString("gl_check_digit"));
+                    entry.setGlTitle(result.getString("gl_title"));
+                    entry.setCurrency(result.getString("currency"));
+                    entry.setDealAmount(result.getBigDecimal("deal_amount"));
+                    entries.add(entry);
+                }
+            }
+        }
+        return entries;
+    }
+
     @Transactional(rollbackOn = Exception.class)
     public List<LoanDecisionResDto> authorizeModifyLoan(AuthModifyReqDto request) throws Exception {
         if (request == null) {
@@ -287,11 +331,13 @@ public class AuthService {
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt()));
 
         try (Connection connection = datasources.getConnection()) {
+            LocalDateTime authAt = getBusinessAuthAt(
+                    connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt());
             int loanRows;
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeModifyLoanUpdateLoanSql())) {
                 statement.setString(1, request.getAuthBy());
-                statement.setTimestamp(2, Timestamp.valueOf(request.getAuthAt()));
+                statement.setTimestamp(2, Timestamp.valueOf(authAt));
                 statement.setString(3, request.getLoanNo());
                 statement.setString(4, request.getLoanYear());
                 loanRows = statement.executeUpdate();
@@ -307,8 +353,8 @@ public class AuthService {
                 statement.setString(2, request.getDocumentRefNo());
                 statement.setString(3, request.getRemarks());
                 statement.setString(4, request.getAuthBy());
-                statement.setTimestamp(5, Timestamp.valueOf(request.getAuthAt()));
-                statement.setTimestamp(6, Timestamp.valueOf(request.getAuthAt()));
+                statement.setTimestamp(5, Timestamp.valueOf(authAt));
+                statement.setTimestamp(6, Timestamp.valueOf(authAt));
                 statement.setString(7, request.getLoanNo());
                 statement.setString(8, request.getLoanYear());
                 historyRows = statement.executeUpdate();
@@ -333,6 +379,12 @@ public class AuthService {
         validateFinancialRequest(financial);
 
         try (Connection connection = datasources.getConnection()) {
+            history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
+                    request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(),
+                    getBusinessAuthAt(connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt()));
+            financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
+                    request.getIden(), request.getAccountType(), request.getCustomerNo(), request.getRunNumber(),
+                    request.getCheckDigit(), request.getLoanAmount());
             requireOneRow(insertHistory(connection, authorizeLoan.authorizeCancelLoanInsertHistorySql(), history),
                     "loan history row to be inserted");
             requireOneRow(updateLoan(connection, authorizeLoan.authorizeCancelLoanUpdateLoanSql(), history),
@@ -377,6 +429,12 @@ public class AuthService {
         validateFinancialRequest(financial);
 
         try (Connection connection = datasources.getConnection()) {
+            history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
+                    request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(),
+                    getBusinessAuthAt(connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt()));
+            financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
+                    request.getIden(), request.getAccountType(), request.getCustomerNo(), request.getRunNumber(),
+                    request.getCheckDigit(), request.getLoanAmount());
             requireOneRow(insertHistory(connection, authorizeLoan.rejectBookLoanInsertHistorySql(), history),
                     "loan history row to be inserted");
             requireOneRow(updateLoan(connection, authorizeLoan.rejectBookLoanUpdateLoanSql(), history),
@@ -407,7 +465,8 @@ public class AuthService {
                         connection.prepareStatement(authorizeLoan.rejectBookLoanUpdateCreditLimitSql())) {
                 statement.setBigDecimal(1, financial.loanAmount());
                 statement.setBigDecimal(2, financial.loanAmount());
-                bindAccount(statement, 3, financial);
+                statement.setString(3, financial.branchCode());
+                statement.setString(4, financial.customerNo());
                 requireOneRow(statement.executeUpdate(), "credit limit row to be updated");
             }
         }
@@ -423,6 +482,9 @@ public class AuthService {
         validateHistoryRequest(history);
 
         try (Connection connection = datasources.getConnection()) {
+            history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
+                    request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(),
+                    getBusinessAuthAt(connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt()));
             RejectModifyLoanState pendingLoan = lockPendingModifyLoan(connection, history);
             AuthorizedLoanTerms authorizedTerms = getLastAuthorizedLoanTerms(connection, history);
             LoanFinancialCalculator.Values calculatedValues = LoanFinancialCalculator.calculate(
@@ -527,6 +589,12 @@ public class AuthService {
         validateFinancialRequest(financial);
 
         try (Connection connection = datasources.getConnection()) {
+            history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
+                    request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(),
+                    getBusinessAuthAt(connection, request.getLoanNo(), request.getLoanYear(), request.getAuthAt()));
+            financial = financialValues(history, request.getNarration2(), request.getBranchCode(),
+                    request.getIden(), request.getAccountType(), request.getCustomerNo(), request.getRunNumber(),
+                    request.getCheckDigit(), request.getLoanAmount());
             requireOneRow(insertHistory(connection, authorizeLoan.rejectCancelLoanInsertHistorySql(), history),
                     "loan history row to be inserted");
             requireOneRow(updateLoan(connection, authorizeLoan.rejectCancelLoanUpdateLoanSql(), history),
@@ -557,7 +625,8 @@ public class AuthService {
                         connection.prepareStatement(authorizeLoan.rejectCancelLoanUpdateCreditLimitSql())) {
                 statement.setBigDecimal(1, financial.loanAmount());
                 statement.setBigDecimal(2, financial.loanAmount());
-                bindAccount(statement, 3, financial);
+                statement.setString(3, financial.branchCode());
+                statement.setString(4, financial.customerNo());
                 requireOneRow(statement.executeUpdate(), "credit limit row to be updated");
             }
         }
@@ -568,6 +637,36 @@ public class AuthService {
     private HistoryValues historyValues(String loanNo, String loanYear, Integer noOfDays, String documentRefNo,
             String remarks, String authBy, LocalDateTime authAt) {
         return new HistoryValues(loanNo, loanYear, noOfDays, documentRefNo, remarks, authBy, authAt);
+    }
+
+    private LocalDateTime getBusinessAuthAt(
+            Connection connection, String loanNo, String loanYear, LocalDateTime requestedAuthAt) throws SQLException {
+        String branchCode;
+        try (PreparedStatement statement =
+                    connection.prepareStatement(authorizeLoan.getLoanBranchCodeSql())) {
+            statement.setString(1, loanNo);
+            statement.setString(2, loanYear);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("Loan was not found");
+                }
+                branchCode = result.getString("branch_code");
+            }
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(LoanBookQueries.GET_BUSINESS_DATE)) {
+            statement.setString(1, branchCode);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("Business date is not configured for the loan branch");
+                }
+                Date businessDate = result.getDate("t_date");
+                if (businessDate == null) {
+                    throw new IllegalStateException("Business date is not configured for the loan branch");
+                }
+                return businessDate.toLocalDate().atTime(requestedAuthAt.toLocalTime());
+            }
+        }
     }
 
     private FinancialValues financialValues(HistoryValues history, String narration2, String branchCode, String iden,
