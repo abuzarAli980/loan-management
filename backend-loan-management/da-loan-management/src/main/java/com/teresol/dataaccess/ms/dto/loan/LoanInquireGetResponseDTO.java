@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.teresol.dataaccess.ms.util.ResponseParam;
 import com.teresol.dataaccess.ms.util.Table;
 
@@ -150,6 +151,7 @@ public class LoanInquireGetResponseDTO {
     public void setReceivableAmount(BigDecimal receivableAmount) { this.receivableAmount = receivableAmount; }
     public String getErrorMessage() { return errorMessage; }
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+    @JsonProperty("mBoolean")
     public boolean ismBoolean() { return mBoolean; }
     public void setmBoolean(boolean mBoolean) { this.mBoolean = mBoolean; }
 

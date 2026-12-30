@@ -2,9 +2,11 @@ package com.teresol.dataaccess.ms.services;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +30,9 @@ public class AuthService {
     Datasources datasources;
 
     public List<LoanListResDto> getLoanList(LoanListReqDto request) throws Exception {
+        String branchCode = requirePattern(
+                request == null ? null : request.getBranchCode(),
+                "branchCode", "[A-Za-z0-9]{1,4}", "must be 1 to 4 letters or digits");
         String loanOption = requireOneOf(
                 request == null ? null : request.getLoanOption(),
                 "loanOption", "BOOK", "MODIFY", "CANCEL");
@@ -40,14 +45,16 @@ public class AuthService {
 
         try (Connection connection = datasources.getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, loanOption);
-            statement.setString(2, authStatus);
+            statement.setString(1, branchCode);
+            statement.setString(2, loanOption);
+            statement.setString(3, authStatus);
 
             try (ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) {
                     LoanListResDto response = new LoanListResDto();
                     response.setLoanNo(rs.getString("loan_no"));
                     response.setLoanYear(rs.getString("loan_year"));
+                    response.setBranchCode(rs.getString("branch_code"));
                     response.setAccountTitle(rs.getString("account_title"));
                     response.setCurrency(rs.getString("currency"));
                     response.setAccountType(rs.getString("account_type"));
@@ -114,6 +121,9 @@ public class AuthService {
         String loanYear = requirePattern(
                 request == null ? null : request.getLoanYear(),
                 "loanYear", "[0-9]{4}", "must contain exactly four digits");
+        String branchCode = requirePattern(
+                request == null ? null : request.getBranchCode(),
+                "branchCode", "[A-Za-z0-9]{1,4}", "must be 1 to 4 letters or digits");
 
         List<LoanInfoResDto> results = new ArrayList<>();
         String sql = authorizeLoan.getLoanInfoSql();
@@ -122,6 +132,7 @@ public class AuthService {
             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, loanNo);
             statement.setString(2, loanYear);
+            statement.setString(3, branchCode);
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
@@ -134,6 +145,7 @@ public class AuthService {
                     response.setDealAmount(rs.getBigDecimal("deal_amount"));
                     response.setRemarks(rs.getString("remarks"));
                     response.setAccrualMarkup(rs.getBigDecimal("accrual_markup"));
+                    response.setDocumentRefNo(rs.getString("doc_ref_no"));
                     response.setNoOfDays(rs.getInt("no_of_days"));
                     response.setMaturityDate(rs.getDate("maturity_date"));
                     response.setBaseType(rs.getString("base_type"));
@@ -157,7 +169,7 @@ public class AuthService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto authorizeBookLoan(AuthBookReqDto request) throws Exception {
+    public List<LoanDecisionResDto> authorizeBookLoan(AuthBookReqDto request) throws Exception {
         if (request == null) {
             throw new IllegalArgumentException("Request is required");
         }
@@ -195,6 +207,18 @@ public class AuthService {
             }
             if (loanRows != 1) {
                 throw new IllegalStateException("Expected one loan row to be updated");
+            }
+
+            int historyRows;
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.authorizeBookLoanInsertHistorySql())) {
+                statement.setTimestamp(1, Timestamp.valueOf(request.getAuthAt()));
+                statement.setString(2, request.getLoanNo());
+                statement.setString(3, request.getLoanYear());
+                historyRows = statement.executeUpdate();
+            }
+            if (historyRows != 1) {
+                throw new IllegalStateException("Expected one loan history row to be inserted");
             }
 
             int transactionRows;
@@ -244,7 +268,7 @@ public class AuthService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto authorizeModifyLoan(AuthModifyReqDto request) throws Exception {
+    public List<LoanDecisionResDto> authorizeModifyLoan(AuthModifyReqDto request) throws Exception {
         if (request == null) {
             throw new IllegalArgumentException("Request is required");
         }
@@ -299,7 +323,7 @@ public class AuthService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto authorizeCancelLoan(AuthCancelLoanReqDto request) throws Exception {
+    public List<LoanDecisionResDto> authorizeCancelLoan(AuthCancelLoanReqDto request) throws Exception {
         requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
@@ -343,7 +367,7 @@ public class AuthService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto rejectBookLoan(RejectBookLoanReqDto request) throws Exception {
+    public List<LoanDecisionResDto> rejectBookLoan(RejectBookLoanReqDto request) throws Exception {
         requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
@@ -392,24 +416,108 @@ public class AuthService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto rejectModifyLoan(RejectModifyLoanReqDto request) throws Exception {
+    public List<LoanDecisionResDto> rejectModifyLoan(RejectModifyLoanReqDto request) throws Exception {
         requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
         validateHistoryRequest(history);
 
         try (Connection connection = datasources.getConnection()) {
-            requireOneRow(insertHistory(connection, authorizeLoan.rejectModifyLoanInsertHistorySql(), history),
-                    "loan history row to be inserted");
-            requireOneRow(updateLoan(connection, authorizeLoan.rejectModifyLoanUpdateLoanSql(), history),
-                    "loan row to be updated");
+            RejectModifyLoanState pendingLoan = lockPendingModifyLoan(connection, history);
+            AuthorizedLoanTerms authorizedTerms = getLastAuthorizedLoanTerms(connection, history);
+            LoanFinancialCalculator.Values calculatedValues = LoanFinancialCalculator.calculate(
+                    pendingLoan.grantDate(), pendingLoan.dealAmount(), pendingLoan.applicableRate(),
+                    authorizedTerms.noOfDays());
+
+            requireOneRow(insertRejectedModifyHistory(connection, history),
+                    "rejected loan history row to be inserted");
+
+            try (PreparedStatement statement =
+                    connection.prepareStatement(authorizeLoan.rejectModifyLoanUpdateLoanSql())) {
+                statement.setInt(1, authorizedTerms.noOfDays());
+                statement.setDate(2, Date.valueOf(calculatedValues.maturityDate()));
+                statement.setBigDecimal(3, calculatedValues.profitAmount());
+                statement.setBigDecimal(4, calculatedValues.receivableAmount());
+                statement.setString(5, authorizedTerms.documentRefNo());
+                statement.setString(6, authorizedTerms.remarks());
+                statement.setString(7, history.authBy());
+                statement.setTimestamp(8, Timestamp.valueOf(history.authAt()));
+                statement.setString(9, history.loanNo());
+                statement.setString(10, history.loanYear());
+                requireOneRow(statement.executeUpdate(), "pending loan modification row to be restored");
+            }
         }
 
         return decisionResponse("ACTIVE", "REJECTED", "Loan modification rejected successfully");
     }
 
+    private RejectModifyLoanState lockPendingModifyLoan(Connection connection, HistoryValues request)
+            throws Exception {
+        try (PreparedStatement statement =
+                connection.prepareStatement(authorizeLoan.rejectModifyLoanLockSql())) {
+            statement.setString(1, request.loanNo());
+            statement.setString(2, request.loanYear());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("Loan was not found");
+                }
+
+                String loanOption = result.getString("loan_option");
+                String loanStatus = result.getString("loan_status");
+                String authStatus = result.getString("auth_status");
+                if (!"MODIFY".equalsIgnoreCase(loanOption)
+                        || !"ACTIVE".equalsIgnoreCase(loanStatus)
+                        || !"PENDING".equalsIgnoreCase(authStatus)) {
+                    throw new IllegalStateException("Loan is not pending modification");
+                }
+
+                Date grantDate = result.getDate("grant_date");
+                BigDecimal dealAmount = result.getBigDecimal("deal_amount");
+                BigDecimal applicableRate = result.getBigDecimal("applicable_rate");
+                if (grantDate == null || dealAmount == null || applicableRate == null) {
+                    throw new IllegalStateException("Loan calculation details are incomplete");
+                }
+                return new RejectModifyLoanState(
+                        grantDate.toLocalDate(), dealAmount, applicableRate);
+            }
+        }
+    }
+
+    private AuthorizedLoanTerms getLastAuthorizedLoanTerms(Connection connection, HistoryValues request)
+            throws Exception {
+        try (PreparedStatement statement =
+                connection.prepareStatement(authorizeLoan.rejectModifyLoanLastAuthorizedHistorySql())) {
+            statement.setString(1, request.loanNo());
+            statement.setString(2, request.loanYear());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("No prior authorized loan history is available to restore");
+                }
+
+                int noOfDays = result.getInt("no_of_days");
+                if (result.wasNull() || noOfDays <= 0) {
+                    throw new IllegalStateException("Prior authorized loan history has invalid no_of_days");
+                }
+                return new AuthorizedLoanTerms(
+                        noOfDays, result.getString("document_ref_no"), result.getString("remarks"));
+            }
+        }
+    }
+
+    private int insertRejectedModifyHistory(Connection connection, HistoryValues request) throws Exception {
+        try (PreparedStatement statement =
+                connection.prepareStatement(authorizeLoan.rejectModifyLoanInsertHistorySql())) {
+            statement.setString(1, request.authBy());
+            statement.setTimestamp(2, Timestamp.valueOf(request.authAt()));
+            statement.setTimestamp(3, Timestamp.valueOf(request.authAt()));
+            statement.setString(4, request.loanNo());
+            statement.setString(5, request.loanYear());
+            return statement.executeUpdate();
+        }
+    }
+
     @Transactional(rollbackOn = Exception.class)
-    public LoanDecisionResDto rejectCancelLoan(RejectCancelLoanReqDto request) throws Exception {
+    public List<LoanDecisionResDto> rejectCancelLoan(RejectCancelLoanReqDto request) throws Exception {
         requireRequest(request);
         HistoryValues history = historyValues(request.getLoanNo(), request.getLoanYear(), request.getNoOfDays(),
                 request.getDocumentRefNo(), request.getRemarks(), request.getAuthBy(), request.getAuthAt());
@@ -444,9 +552,17 @@ public class AuthService {
                 bindTransaction(statement, financial);
                 requireTwoRows(statement.executeUpdate(), "transaction rows to be updated");
             }
+
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.rejectCancelLoanUpdateCreditLimitSql())) {
+                statement.setBigDecimal(1, financial.loanAmount());
+                statement.setBigDecimal(2, financial.loanAmount());
+                bindAccount(statement, 3, financial);
+                requireOneRow(statement.executeUpdate(), "credit limit row to be updated");
+            }
         }
 
-        return decisionResponse("ACTIVE", "REJECTED", "Loan cancellation rejected successfully");
+        return decisionResponse("NEW", "PENDING", "Loan cancellation rejected successfully");
     }
 
     private HistoryValues historyValues(String loanNo, String loanYear, Integer noOfDays, String documentRefNo,
@@ -587,7 +703,7 @@ public class AuthService {
         }
     }
 
-    private LoanDecisionResDto decisionResponse(String loanStatus, String authStatus, String message) {
+    private List<LoanDecisionResDto> decisionResponse(String loanStatus, String authStatus, String message) {
         LoanDecisionResDto response = new LoanDecisionResDto();
         response.setLoanStatus(loanStatus);
         response.setAuthStatus(authStatus);
@@ -595,7 +711,7 @@ public class AuthService {
         response.setSuccess(true);
         response.setMessage(message);
         response.setMBoolean(false);
-        return response;
+        return List.of(response);
     }
 
     private record HistoryValues(
@@ -618,5 +734,13 @@ public class AuthService {
             String runNumber,
             String checkDigit,
             BigDecimal loanAmount) {
+    }
+
+    private record RejectModifyLoanState(
+            LocalDate grantDate, BigDecimal dealAmount, BigDecimal applicableRate) {
+    }
+
+    private record AuthorizedLoanTerms(
+            int noOfDays, String documentRefNo, String remarks) {
     }
 }

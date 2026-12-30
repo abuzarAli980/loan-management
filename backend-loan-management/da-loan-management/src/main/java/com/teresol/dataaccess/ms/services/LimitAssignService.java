@@ -23,23 +23,25 @@ public class LimitAssignService {
 
     public LimitAssignResponseDTO getLimit(LimitAssignRequestDTO request) throws SQLException, LimitException {
         validateAccount(request);
-        try (Connection connection = datasources.getConnection();
-                PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT)) {
+        try (Connection connection = datasources.getConnection()) {
+            validateAccountCurrency(connection, request.getBranchCode(), request.getAccountType(),
+                    request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+            try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT)) {
 
-            statement.setString(1, request.getBranchCode());
-            statement.setString(2, request.getAccountType());
-            statement.setString(3, request.getCustomerNo());
-            statement.setString(4, request.getRunNumber());
-            statement.setString(5, request.getCheckDigit());
+                setAccount(statement, 1, request.getBranchCode(), request.getAccountType(),
+                        request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
 
-            try (ResultSet result = statement.executeQuery()) {
-                result.next();
-                LimitAssignResponseDTO limit = new LimitAssignResponseDTO();
-                limit.setLimitAmount(result.getBigDecimal("LIMIT_AMOUNT"));
-                limit.setUtilizedLimit(result.getBigDecimal("UTILIZED_LIMIT"));
-                limit.setOutstandingLimit(result.getBigDecimal("OUTSTANDING_LIMIT"));
-                limit.setmBoolean(false);
-                return limit;
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        throw new SQLException("Limit query returned no result");
+                    }
+                    LimitAssignResponseDTO limit = new LimitAssignResponseDTO();
+                    limit.setLimitAmount(result.getBigDecimal("LIMIT_AMOUNT"));
+                    limit.setUtilizedLimit(result.getBigDecimal("UTILIZED_LIMIT"));
+                    limit.setOutstandingLimit(result.getBigDecimal("OUTSTANDING_LIMIT"));
+                    limit.setmBoolean(false);
+                    return limit;
+                }
             }
         }
     }
@@ -49,42 +51,134 @@ public class LimitAssignService {
         BigDecimal newLimit = request.getLimitAmount();
 
         try (Connection connection = datasources.getConnection()) {
-            try (PreparedStatement find = connection.prepareStatement(LimitAssignQueries.FIND_LIMIT)) {
-                setAccount(find, 1, request);
-
-                try (ResultSet result = find.executeQuery()) {
-                    if (!result.next()) {
-                        throw new LimitException(404, "Account number does not exist");
+            connection.setAutoCommit(false);
+            boolean committed = false;
+            try {
+                validateAccountCurrency(connection, request.getBranchCode(), request.getAccountType(),
+                        request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+                BigDecimal utilized = findLimit(connection, request);
+                if (utilized == null) {
+                    try (PreparedStatement lock = connection.prepareStatement(LimitAssignQueries.LOCK_LIMIT_TABLE)) {
+                        lock.execute();
                     }
-                    if (!"A".equals(result.getString("status"))) {
-                        throw new LimitException(400, "Limit is not active for this account");
-                    }
-                    if (newLimit.compareTo(result.getBigDecimal("utilized_limit")) < 0) {
-                        throw new LimitException(400, "Limit amount cannot be less than the utilized amount");
-                    }
+                    utilized = findLimit(connection, request);
                 }
+                if (utilized == null) {
+                    insertLimit(connection, request, newLimit);
+                } else {
+                    updateLimit(connection, request, newLimit, utilized);
+                }
+                connection.commit();
+                committed = true;
+            } finally {
+                if (!committed) {
+                    connection.rollback();
+                }
+                connection.setAutoCommit(true);
             }
+        }
+    }
 
-            try (PreparedStatement update = connection.prepareStatement(LimitAssignQueries.UPDATE_LIMIT)) {
-                update.setBigDecimal(1, newLimit);
-                update.setBigDecimal(2, newLimit);
-                setAccount(update, 3, request);
-                update.setBigDecimal(8, newLimit);
+    private void updateLimit(Connection connection, UpdateLimitRequestDTO request, BigDecimal newLimit,
+            BigDecimal utilized) throws SQLException, LimitException {
+        if (newLimit.compareTo(utilized) < 0) {
+            throw new LimitException(400, "Limit amount cannot be less than the utilized amount");
+        }
+        try (PreparedStatement update = connection.prepareStatement(LimitAssignQueries.UPDATE_LIMIT)) {
+            update.setBigDecimal(1, newLimit);
+            update.setBigDecimal(2, newLimit);
+            setAccount(update, 3, request);
+            update.setBigDecimal(8, newLimit);
 
-                if (update.executeUpdate() == 0) {
-                    throw new LimitException(409, "Limit changed while updating, please try again");
+            if (update.executeUpdate() == 0) {
+                throw new LimitException(409, "Limit changed while updating, please try again");
+            }
+        }
+    }
+
+    private BigDecimal findLimit(Connection connection, UpdateLimitRequestDTO request)
+            throws SQLException, LimitException {
+        try (PreparedStatement find = connection.prepareStatement(LimitAssignQueries.FIND_LIMIT)) {
+            setAccount(find, 1, request);
+            try (ResultSet result = find.executeQuery()) {
+                if (!result.next()) {
+                    return null;
                 }
+                if (!"A".equals(result.getString("status"))) {
+                    throw new LimitException(400, "Limit is not active for this account");
+                }
+                return result.getBigDecimal("utilized_limit");
+            }
+        }
+    }
+
+    private void insertLimit(Connection connection, UpdateLimitRequestDTO request, BigDecimal amount)
+            throws SQLException, LimitException {
+        short year;
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT_YEAR)) {
+            statement.setString(1, request.getBranchCode());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new LimitException(404, "System date is not set for this branch");
+                }
+                year = result.getShort("limit_year");
+            }
+        }
+
+        long nextLimitNo;
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.NEXT_LIMIT_NO)) {
+            statement.setShort(1, year);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("Limit number query returned no result");
+                }
+                nextLimitNo = result.getLong("next_limit_no");
+            }
+        }
+        if (nextLimitNo <= 0 || Long.toString(nextLimitNo).length() > 10) {
+            throw new LimitException(409, "Limit numbers are used up for this year");
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.INSERT_LIMIT)) {
+            statement.setString(1, Long.toString(nextLimitNo));
+            statement.setShort(2, year);
+            setAccount(statement, 3, request);
+            statement.setBigDecimal(8, amount);
+            statement.setBigDecimal(9, amount);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Unable to create the account limit");
             }
         }
     }
 
     private void setAccount(PreparedStatement statement, int start, UpdateLimitRequestDTO request)
             throws SQLException {
-        statement.setString(start, request.getBranchCode());
-        statement.setString(start + 1, request.getAccountType());
-        statement.setString(start + 2, request.getCustomerNo());
-        statement.setString(start + 3, request.getRunNumber());
-        statement.setString(start + 4, request.getCheckDigit());
+        setAccount(statement, start, request.getBranchCode(), request.getAccountType(),
+                request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+    }
+
+    private void setAccount(PreparedStatement statement, int start, String branchCode, String accountType,
+            String customerNo, String runNumber, String checkDigit) throws SQLException {
+        statement.setString(start, branchCode);
+        statement.setString(start + 1, accountType);
+        statement.setString(start + 2, customerNo);
+        statement.setString(start + 3, runNumber);
+        statement.setString(start + 4, checkDigit);
+    }
+
+    private void validateAccountCurrency(Connection connection, String branchCode, String accountType,
+            String customerNo, String runNumber, String checkDigit) throws SQLException, LimitException {
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.FIND_ACCOUNT)) {
+            setAccount(statement, 1, branchCode, accountType, customerNo, runNumber, checkDigit);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new LimitException(404, "Account number does not exist");
+                }
+                if (!"PKR".equals(result.getString("currency"))) {
+                    throw new LimitException(400, "Only PKR accounts are allowed");
+                }
+            }
+        }
     }
 
     private void validateUpdate(UpdateLimitRequestDTO request) throws LimitException {

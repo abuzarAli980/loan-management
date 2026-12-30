@@ -13,6 +13,8 @@ public class LimitAssignQueries {
     private static final String BY_ACCOUNT = "WHERE branch_code = ? AND account_type = ? AND customer_no = ? " +
             "AND run_number = ? AND check_digit = ?";
 
+    public static final String FIND_ACCOUNT = "SELECT currency FROM LM1.account " + BY_ACCOUNT + " WITH UR";
+
     // Used to check the account before an update
     public static final String FIND_LIMIT = "SELECT utilized_limit, status FROM LM1.credit_limit " + BY_ACCOUNT;
 
@@ -22,4 +24,17 @@ public class LimitAssignQueries {
             "SET limit_amount = CAST(? AS DECIMAL(14, 2)), " +
             "outstanding_limit = CAST(? AS DECIMAL(14, 2)) - utilized_limit " +
             BY_ACCOUNT + " AND status = 'A' AND utilized_limit <= CAST(? AS DECIMAL(14, 2))";
+
+    public static final String LOCK_LIMIT_TABLE = "LOCK TABLE LM1.credit_limit IN EXCLUSIVE MODE";
+
+    public static final String GET_LIMIT_YEAR = "SELECT YEAR(t_date) AS limit_year " +
+            "FROM LM1.system_date WHERE branch_code = ?";
+
+    public static final String NEXT_LIMIT_NO = "SELECT COALESCE(MAX(BIGINT(limit_no)), 0) + 1 AS next_limit_no " +
+            "FROM LM1.credit_limit WHERE limit_year = ?";
+
+    public static final String INSERT_LIMIT = "INSERT INTO LM1.credit_limit (" +
+            "limit_no, limit_year, branch_code, account_type, customer_no, run_number, check_digit, " +
+            "limit_amount, utilized_limit, outstanding_limit, status) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'A')";
 }

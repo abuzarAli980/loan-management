@@ -12,6 +12,9 @@ public class LoanCancelGetRequestDTO {
     @QueryParam("loan_year")
     private String loanYear;
 
+    @QueryParam("branch_code")
+    private String branchCode;
+
     @QueryParam("current_date")
     private String currentDate;
 
@@ -29,6 +32,14 @@ public class LoanCancelGetRequestDTO {
 
     public void setLoanYear(String loanYear) {
         this.loanYear = loanYear;
+    }
+
+    public String getBranchCode() {
+        return branchCode;
+    }
+
+    public void setBranchCode(String branchCode) {
+        this.branchCode = branchCode;
     }
 
     public String getCurrentDate() {

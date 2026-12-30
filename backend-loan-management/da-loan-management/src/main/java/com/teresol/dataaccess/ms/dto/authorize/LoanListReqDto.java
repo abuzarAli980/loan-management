@@ -4,12 +4,23 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.QueryParam;
 
 public class LoanListReqDto {
+    @QueryParam("branch_code")
+    private String branchCode;
+
     @NotNull
     @QueryParam("loan_option")
     private String loanOption;
 
     @QueryParam("auth_status")
     private String authStatus;
+
+    public String getBranchCode() {
+        return branchCode;
+    }
+
+    public void setBranchCode(String branchCode) {
+        this.branchCode = branchCode;
+    }
 
     public String getLoanOption() {
         return loanOption;

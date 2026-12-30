@@ -13,6 +13,9 @@ public class LoanListResDto {
     @Table(column = "loan_year")
     private String loanYear;
 
+    @Table(column = "branch_code")
+    private String branchCode;
+
     @Table(column = "account_title")
     private String accountTitle;
 
@@ -56,6 +59,14 @@ public class LoanListResDto {
 
     public void setLoanYear(String loanYear) {
         this.loanYear = loanYear;
+    }
+
+    public String getBranchCode() {
+        return branchCode;
+    }
+
+    public void setBranchCode(String branchCode) {
+        this.branchCode = branchCode;
     }
 
     public String getAccountTitle() {

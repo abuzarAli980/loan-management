@@ -12,6 +12,9 @@ public class LoanInquireGetRequestDTO {
     @QueryParam("loan_year")
     private String loanYear;
 
+    @QueryParam("branch_code")
+    private String branchCode;
+
     public String getLoanNo() {
         return loanNo;
     }
@@ -28,8 +31,17 @@ public class LoanInquireGetRequestDTO {
         this.loanYear = loanYear;
     }
 
+    public String getBranchCode() {
+        return branchCode;
+    }
+
+    public void setBranchCode(String branchCode) {
+        this.branchCode = branchCode;
+    }
+
     @Override
     public String toString() {
-        return "LoanModifyGetRequestDTO{loanNo='" + loanNo + "', loanYear='" + loanYear + "'}";
+        return "LoanInquireGetRequestDTO{loanNo='" + loanNo + "', loanYear='" + loanYear
+                + "', branchCode='" + branchCode + "'}";
     }
 }

@@ -9,7 +9,6 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -41,31 +40,25 @@ public class LoanCancelService {
 
         String loanNo = request.getLoanNo() == null ? "" : request.getLoanNo().trim();
         String loanYearValue = request.getLoanYear() == null ? "" : request.getLoanYear().trim();
+        String branchCode = request.getBranchCode() == null ? "" : request.getBranchCode().trim();
         if (!loanNo.matches("[0-9]{4}") || !loanYearValue.matches("[0-9]{4}")) {
             return errorResponse("loan_no and loan_year must each contain four digits");
         }
-        String currentDateValue = request.getCurrentDate() == null ? "" : request.getCurrentDate().trim();
-        if (currentDateValue.isEmpty()) {
-            return errorResponse("current_date is required");
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            return errorResponse("branch_code must be 1 to 4 letters or digits");
         }
-        LocalDate currentDate;
-        try {
-            currentDate = LocalDate.parse(currentDateValue);
-        } catch (DateTimeParseException e) {
-            return errorResponse("current_date must use yyyy-MM-dd format");
-        }
-
         short loanYear = Short.parseShort(loanYearValue);
         logger.infof("Fetching loan details for loan_no: %s, loan_year: %s", loanNo, loanYearValue);
 
         try (Connection connection = datasources.getConnection()) {
-            Map<String, String> loanQuery = getLoanDetailsQuery.getLoanDetails(loanNo, loanYear);
+            Map<String, String> loanQuery = getLoanDetailsQuery.getLoanDetails(loanNo, loanYear, branchCode);
             LoanCancelGetResponseDTO loan;
-            String branchCode;
+            String loanBranchCode;
 
             try (PreparedStatement statement = connection.prepareStatement(loanQuery.get("queryString"))) {
                 statement.setString(1, loanNo);
                 statement.setShort(2, loanYear);
+                statement.setString(3, branchCode);
                 try (ResultSet result = statement.executeQuery()) {
                     if (!result.next()) {
                         return errorResponse("Loan " + loanNo + "/" + loanYearValue + " was not found");
@@ -77,24 +70,24 @@ public class LoanCancelService {
                         return errorResponse("Deal is already Cancelled");
                     }
 
-                    Timestamp createdAt = result.getTimestamp("created_at");
-                    if (createdAt == null || !createdAt.toLocalDateTime().toLocalDate().equals(currentDate)) {
-                        return errorResponse("Deal is not booked today.\nDeal cannot be Cancelled");
-                    }
-
                     if (!"NEW".equalsIgnoreCase(loanStatus)
                             || !"PENDING".equalsIgnoreCase(result.getString("auth_status"))) {
                         return errorResponse("Deal is unauthorized");
                     }
 
+                    loanBranchCode = result.getString("branch_code");
                     loan = mapLoan(result);
                     if (loan.ismBoolean()) {
                         return List.of(loan);
                     }
-                    branchCode = result.getString("branch_code");
                 }
             }
-            
+
+            LocalDate currentDate = getBusinessDate(connection, loanBranchCode);
+            if (loan.getGrantDate() == null || !loan.getGrantDate().equals(currentDate)) {
+                return errorResponse("Deal is not booked today.\nDeal cannot be Cancelled");
+            }
+
             loan.setErrorMessage(null);
             loan.setmBoolean(false);
             return List.of(loan);
@@ -114,19 +107,21 @@ public class LoanCancelService {
         String loanNo = request.getLoanNo().trim();
         short loanYear = request.getLoanYear();
         String postBy = request.getPostBy().trim();
+        String branchCode = request.getBranchCode().trim();
         logger.infof("Starting loan cancellation for loan_no: %s, loan_year: %s", loanNo, loanYear);
 
         try (Connection connection = datasources.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                LoanRecord loan = findLoanForUpdate(connection, loanNo, loanYear);
+                LoanRecord loan = findLoanForUpdate(connection, loanNo, loanYear, branchCode);
                 if (loan == null) {
                     connection.rollback();
                     logger.warnf("Loan %s/%s was not found for cancellation", loanNo, loanYear);
                     return postErrorResponse("Loan " + loanNo + "/" + loanYear + " was not found");
                 }
 
-                String ruleError = validateCancellation(loan, request.getCurrentDate());
+                LocalDate currentDate = getBusinessDate(connection, loan.branchCode());
+                String ruleError = validateCancellation(loan, currentDate);
                 if (ruleError != null) {
                     connection.rollback();
                     logger.warnf("Loan cancellation rejected for %s/%s: %s",
@@ -155,7 +150,7 @@ public class LoanCancelService {
                 insertHistory(connection, loan, postBy, nextSequence);
                 insertCancellationTransactions(
                         connection, loan, assetGl, dealAmount, currency,
-                        request.getCurrentDate(), postBy, voucherNo);
+                        currentDate, postBy, voucherNo);
 
                 LoanCancelPostResponseDTO response =
                         getHistoryBySequence(connection, loan, nextSequence);
@@ -194,8 +189,9 @@ public class LoanCancelService {
                 || !Short.toString(request.getLoanYear()).matches("[0-9]{4}")) {
             return "loan_no and loan_year must each contain four digits";
         }
-        if (request.getCurrentDate() == null) {
-            return "current_date is required";
+        String branchCode = request.getBranchCode() == null ? "" : request.getBranchCode().trim();
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            return "branch_code must be 1 to 4 letters or digits";
         }
         String postBy = request.getPostBy() == null ? "" : request.getPostBy().trim();
         if (postBy.isEmpty() || postBy.length() > 30) {
@@ -204,14 +200,33 @@ public class LoanCancelService {
         return null;
     }
 
+    private LocalDate getBusinessDate(Connection connection, String branchCode) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(LoanCancelPostQuery.GET_BUSINESS_DATE)) {
+            statement.setString(1, branchCode);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("System date was not found for branch " + branchCode);
+                }
+                Date businessDate = result.getDate("t_date");
+                if (businessDate == null) {
+                    throw new SQLException("System date is missing for branch " + branchCode);
+                }
+                if (result.next()) {
+                    throw new SQLException("Multiple system dates found for branch " + branchCode);
+                }
+                return businessDate.toLocalDate();
+            }
+        }
+    }
+
     private String validateCancellation(LoanRecord loan, LocalDate currentDate) {
         if ("CANCELLED".equalsIgnoreCase(loan.loanStatus())
                 || "CANCEL".equalsIgnoreCase(loan.loanOption())) {
             return "Deal is already Cancelled";
         }
 
-        if (loan.createdAt() == null
-                || !loan.createdAt().toLocalDateTime().toLocalDate().equals(currentDate)) {
+        if (loan.grantDate() == null || !loan.grantDate().equals(currentDate)) {
             return "Deal not booked today.\nDeal cannot be Cancelled.";
         }
 
@@ -222,11 +237,12 @@ public class LoanCancelService {
         return null;
     }
 
-    private LoanRecord findLoanForUpdate(Connection connection, String loanNo, short loanYear)
+    private LoanRecord findLoanForUpdate(Connection connection, String loanNo, short loanYear, String branchCode)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(LoanCancelPostQuery.LOCK_LOAN)) {
             statement.setString(1, loanNo);
             statement.setShort(2, loanYear);
+            statement.setString(3, branchCode);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     return null;
@@ -248,7 +264,7 @@ public class LoanCancelService {
                         result.getString("loan_option"),
                         result.getString("loan_status"),
                         result.getString("auth_status"),
-                        result.getTimestamp("created_at"));
+                        asLocalDate(result.getDate("grant_date")));
             }
         }
     }
@@ -322,6 +338,7 @@ public class LoanCancelService {
         try (PreparedStatement statement = connection.prepareStatement(LoanCancelPostQuery.UPDATE_LOAN)) {
             statement.setString(1, loan.loanNo());
             statement.setShort(2, loan.loanYear());
+            statement.setString(3, loan.branchCode());
             requireOneUpdated(statement.executeUpdate(), "cm_loan");
         }
     }
@@ -397,11 +414,11 @@ public class LoanCancelService {
             Connection connection, LoanRecord loan, AssetGl assetGl, BigDecimal amount,
             String currency, LocalDate currentDate, String postBy, String voucherNo) throws SQLException {
         insertTransaction(connection, loan, assetGl, amount, assetGl.currency(), currentDate,
-                postBy, voucherNo, 1, "86036", "Loan cancellation credit", true);
+                postBy, voucherNo, 3, "86036", "Loan cancellation credit", true);
         insertTransaction(connection, loan, assetGl, amount.negate(), currency, currentDate,
-                postBy, voucherNo, 2, "36036", "Loan cancellation debit", false);
+                postBy, voucherNo, 4, "36036", "Loan cancellation debit", false);
     }
-
+ 
     private void insertTransaction(
             Connection connection, LoanRecord loan, AssetGl assetGl, BigDecimal amount,
             String currency, LocalDate currentDate, String postBy, String voucherNo,
@@ -506,7 +523,7 @@ public class LoanCancelService {
             String loanNo, short loanYear, String branchCode, String accountType, String customerNo,
             String runNumber, String checkDigit, String limitNo, short limitYear,
             String documentRefNo, String remarks, BigDecimal dealAmount, short noOfDays,
-            String loanOption, String loanStatus, String authStatus, Timestamp createdAt) {
+            String loanOption, String loanStatus, String authStatus, LocalDate grantDate) {
     }
 
     private record AssetGl(

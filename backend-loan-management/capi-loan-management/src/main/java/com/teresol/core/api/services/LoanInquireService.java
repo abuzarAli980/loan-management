@@ -17,6 +17,14 @@ public class LoanInquireService {
     LoanDataAccessClient dataAccessClient;
 
     public List<LoanInquireGetResponseDTO> getLoanInquireInfo(LoanInquireGetRequestDTO request) {
+        String branchCode = request == null || request.getBranchCode() == null
+                ? "" : request.getBranchCode().trim();
+        if (!branchCode.matches("[A-Za-z0-9]{1,4}")) {
+            LoanInquireGetResponseDTO error = new LoanInquireGetResponseDTO();
+            error.setErrorMessage("branch_code must be 1 to 4 letters or digits");
+            error.setmBoolean(true);
+            return List.of(error);
+        }
         return dataAccessClient.getLoanInquireInfo(request);
     }
 }
