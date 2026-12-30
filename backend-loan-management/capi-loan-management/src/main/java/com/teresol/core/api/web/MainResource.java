@@ -8,6 +8,7 @@ import com.teresol.core.api.services.*;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -303,5 +304,50 @@ public class MainResource {
     public List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request) {
         logger.info("Inside bookLoan");
         return loanBookService.bookLoan(request);
+    }
+
+    @PUT
+    @Path("/updateAccrualMarkup")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Update accrual markup for active loans in a branch")
+    public List<UpdateAccrualMarkupResponseDTO> updateAccrualMarkup(UpdateAccrualMarkupRequestDTO request) {
+        return loanBookService.updateAccrualMarkup(request);
+    }
+
+    @PUT
+    @Path("/settleMaturedLoans")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Settle matured active loans for a branch")
+    public List<LoanSettlementResponseDTO> settleMaturedLoans(LoanSettlementRequestDTO request) {
+        if (request == null || request.getBranchCode() == null
+                || !request.getBranchCode().trim().matches("[A-Za-z0-9]{1,4}")) {
+            return List.of(LoanSettlementResponseDTO.error("branch_code must be 1 to 4 letters or digits"));
+        }
+        if (request.getCurrentDate() == null) {
+            return List.of(LoanSettlementResponseDTO.error("current_date is required"));
+        }
+        if (request.getPostBy() == null || request.getPostBy().trim().isEmpty()
+                || request.getPostBy().trim().length() > 30) {
+            return List.of(LoanSettlementResponseDTO.error("post_by is required and must be at most 30 characters"));
+        }
+        request.setBranchCode(request.getBranchCode().trim());
+        request.setPostBy(request.getPostBy().trim());
+        return loanBookService.settleMaturedLoans(request);
+    }
+
+    @GET
+    @Path("/getSettlementVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<VoucherEntryResDto> getSettlementVoucherEntries(
+            @BeanParam SettlementVoucherReqDto request) {
+        if (request == null || request.getVoucherYear() == null
+                || request.getVoucherYear() < 1 || request.getVoucherYear() > 9999
+                || request.getVoucherNo() == null
+                || !request.getVoucherNo().trim().matches("[0-9]{1,4}")) {
+            throw new BadRequestException("voucher_year and a 1 to 4 digit voucher_no are required");
+        }
+        return loanBookService.getSettlementVoucherEntries(request);
     }
 }

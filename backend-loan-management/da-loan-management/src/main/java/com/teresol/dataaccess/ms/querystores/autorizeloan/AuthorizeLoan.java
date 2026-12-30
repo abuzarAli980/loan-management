@@ -287,7 +287,7 @@ public class AuthorizeLoan {
     
     public String rejectBookLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED', loan_status = 'CANCELLED' auth_by = ?, auth_at = ? " +
+            "SET auth_status = 'REJECTED', loan_status = 'CANCELLED', auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 

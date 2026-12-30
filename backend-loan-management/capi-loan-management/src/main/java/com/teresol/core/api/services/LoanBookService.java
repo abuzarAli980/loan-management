@@ -8,6 +8,12 @@ import com.teresol.core.api.dto.loan.BookLoanRequestDTO;
 import com.teresol.core.api.dto.loan.BookLoanResponseDTO;
 import com.teresol.core.api.dto.loan.LimitsInfoResponseDTO;
 import com.teresol.core.api.dto.loan.LoanBookRequestDTO;
+import com.teresol.core.api.dto.loan.LoanSettlementRequestDTO;
+import com.teresol.core.api.dto.loan.LoanSettlementResponseDTO;
+import com.teresol.core.api.dto.loan.UpdateAccrualMarkupRequestDTO;
+import com.teresol.core.api.dto.loan.UpdateAccrualMarkupResponseDTO;
+import com.teresol.core.api.dto.authorize.SettlementVoucherReqDto;
+import com.teresol.core.api.dto.authorize.VoucherEntryResDto;
 import com.teresol.core.api.webclient.LoanDataAccessClient;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -59,5 +65,17 @@ public class LoanBookService {
             logger.error("Unable to book loan through data access", e);
             return List.of(BookLoanResponseDTO.error("Unable to book loan"));
         }
+    }
+
+    public List<UpdateAccrualMarkupResponseDTO> updateAccrualMarkup(UpdateAccrualMarkupRequestDTO request) {
+        return dataAccessClient.updateAccrualMarkup(request);
+    }
+
+    public List<LoanSettlementResponseDTO> settleMaturedLoans(LoanSettlementRequestDTO request) {
+        return dataAccessClient.settleMaturedLoans(request);
+    }
+
+    public List<VoucherEntryResDto> getSettlementVoucherEntries(SettlementVoucherReqDto request) {
+        return dataAccessClient.getSettlementVoucherEntries(request);
     }
 }
