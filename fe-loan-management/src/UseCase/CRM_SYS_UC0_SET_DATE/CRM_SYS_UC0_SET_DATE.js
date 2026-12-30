@@ -61,7 +61,7 @@ function hocSetup(props) {
       BranchDropDown: {
         dropDownLabel: "Branch",
         isVisible: true,
-        isDisabled: false,
+        isDisabled: true,
         defaultValue: "",
         BranchDropDownValue: "",
         BranchDropDownList: [],
@@ -153,6 +153,9 @@ function hocSetup(props) {
               nextDate,
             });
             applyBranchDate(res?.branchDate);
+            if (res?.branchDate) {
+              await store.dispatch("updateBranchDate", res.branchDate);
+            }
             await helper.alert("Date set successfully", "Message");
             close(false);
           } catch (error) {
@@ -179,18 +182,20 @@ function hocSetup(props) {
     // INIT response: { branchDate (ISO), branches: [{ value, option }] }
     async (data) => {
       const branches = Array.isArray(data?.branches) ? data.branches : [];
-      const firstBranch = branches[0]?.value ?? "";
+      const sessionBranch = store.getters.getHeaders?.loginBranch || "";
+      const matched = branches.find((b) => b.value === sessionBranch);
+      const selectedBranch = matched?.value ?? branches[0]?.value ?? sessionBranch;
       cp().BranchDropDown.BranchDropDownList = branches;
-      cp().BranchDropDown.BranchDropDownValue = firstBranch;
-      cp().BranchDropDown.defaultValue = firstBranch;
+      cp().BranchDropDown.BranchDropDownValue = selectedBranch;
+      cp().BranchDropDown.defaultValue = selectedBranch;
       applyBranchDate(data?.branchDate);
       activateView("MegaSet1000");
 
       // Re-assert the default once the dropdown has mounted, in case the
       // component overwrote the value while initialising
       await nextTick();
-      cp().BranchDropDown.BranchDropDownValue = firstBranch;
-      cp().BranchDropDown.defaultValue = firstBranch;
+      cp().BranchDropDown.BranchDropDownValue = selectedBranch;
+      cp().BranchDropDown.defaultValue = selectedBranch;
     },
     (error, source) => helper.alert(error, `${source} - Error`)
   );

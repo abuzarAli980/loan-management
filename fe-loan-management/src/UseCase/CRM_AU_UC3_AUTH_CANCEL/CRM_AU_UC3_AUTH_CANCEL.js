@@ -244,6 +244,15 @@ function hocSetup(props) {
     }
   }
 
+  function resetSelection() {
+    selectedRow = null;
+    viewedRow = null;
+    listConfig.value.componentProps.TransactionTableView.currentRow = null;
+    listConfig.value.componentProps.ViewButton.isDisabled = true;
+    listConfig.value.componentProps.AuthorizeButton.isDisabled = true;
+    listConfig.value.componentProps.RejectButton.isDisabled = true;
+  }
+
   async function decide(approved) {
     const row = requireSelection();
     if (!row) return;
@@ -265,12 +274,7 @@ function hocSetup(props) {
       );
       if (index >= 0) tableData.splice(index, 1);
 
-      selectedRow = null;
-      viewedRow = null;
-      listConfig.value.componentProps.TransactionTableView.currentRow = null;
-      listConfig.value.componentProps.ViewButton.isDisabled = true;
-      listConfig.value.componentProps.AuthorizeButton.isDisabled = true;
-      listConfig.value.componentProps.RejectButton.isDisabled = true;
+      resetSelection();
 
       await helper.alert(
         approved ? "Loan Authorized" : "Loan Rejected",
@@ -278,6 +282,10 @@ function hocSetup(props) {
       );
     } catch (error) {
       await showError(error);
+      if (FsmAjax.isFsmError(error)) {
+        resetSelection();
+        await reinitialize();
+      }
     }
   }
 
@@ -332,7 +340,7 @@ function hocSetup(props) {
     },
   ];
 
-  const { activateView, close, render } = useUseCaseViewManager(
+  const { activateView, close, render, reinitialize } = useUseCaseViewManager(
     hocConfig,
     views,
     (data) => {
@@ -344,6 +352,7 @@ function hocSetup(props) {
         tableData.length,
         ...rows.map(toPendingLoanTableRow)
       );
+      resetSelection();
       activateView("MegaSet1006");
     },
     (error, source) => helper.alert(error, `${source} - Error`)

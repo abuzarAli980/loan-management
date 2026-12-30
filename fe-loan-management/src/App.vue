@@ -50,7 +50,8 @@
 
 <script>
 import { APP_MODE } from "./config/appMode";
-import { reactive, ref } from "@vue/reactivity";
+import { reactive, ref, watch } from "vue";
+import { useStore } from "vuex";
 import axios from "axios";
 import { getToken, useKeycloak } from "@teresol/vue-keycloak";
 import { confirmOptions } from "../src/mixins/alertOption.js";
@@ -95,6 +96,7 @@ export default {
     },
   },
   setup() {
+    const store = useStore();
     const isAuthenticated = APP_MODE.useMockAuth
       ? ref(true)
       : useKeycloak().isAuthenticated;
@@ -109,7 +111,8 @@ export default {
       const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
 
       config.headers = {
-        Authorization: `Bearer ${token}`,
+        ...config.headers,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         "X-LOGGING-ID": `${UUID.value}`,
       };
 
@@ -163,6 +166,18 @@ export default {
         return Promise.reject(error);
       }
     );
+
+    if (!APP_MODE.useMockAuth) {
+      watch(
+        isAuthenticated,
+        (authed) => {
+          if (authed && !store.getters.getUsersAllowedAcivities) {
+            store.dispatch("getUsersAllowedAcivities");
+          }
+        },
+        { immediate: true }
+      );
+    }
 
     const version = process.env.VUE_APP_APPVERSION;
     return {

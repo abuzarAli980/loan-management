@@ -46,8 +46,11 @@ export default {
       const { user } = result;
       store.dispatch("setMockSession", user);
 
+      const lastSignOnText = user.lastSignOnDate
+        ? `Last Sign-on date is ${formatIsoToDisplay(user.lastSignOnDate)}`
+        : "First Sign-on";
       await ElMessageBox.alert(
-        `Sign-on is Successful <br/> Last Sign-on date is ${formatIsoToDisplay(user.lastSignOnDate)}`,
+        `Sign-on is Successful <br/> ${lastSignOnText}`,
         "Message",
         options
       );
