@@ -68,6 +68,31 @@
             v-if="configObject.NextDatePicker != undefined ? configObject.NextDatePicker.isVisible : false"
           />
 
+                <CustomerNumberNumeric6 @CustomerNumberNumeric6-onBlur="(val) => {
+                  updateCustomerNumberEntered(val);
+                  $emit('CustomerNoTextBox-onBlur', val);
+                }
+                  " @CustomerNumberNumeric6-onChange="(val) => {
+                    updateCustomerNumberEntered(val);
+                    $emit('CustomerNoTextBox-onChange', val);
+                  }
+                    " @CustomerNumberNumeric6-onKeyPress="(val) => {
+                        $emit('CustomerNoTextBox-onKeyPress', val);
+                      }
+                        " @CustomerNumberNumeric6-onKeyUp="(val) => {
+                          updateCustomerNumberEntered(val);
+                          $emit('CustomerNoTextBox-onKeyUp', val);
+                        }
+                          " @CustomerNumberNumeric6-onFocus="(val) => {
+                            $emit('CustomerNoTextBox-onFocus', val);
+                          }
+                            " name="CustomerNoTextBox" ref="RefCustomerNoTextBox"
+                  v-if="configObject.CustomerNoTextBox != undefined ? configObject.CustomerNoTextBox.isVisible : false"
+                  :values="configObject.CustomerNoTextBox.CustomerNoTextBoxValue" v-bind="{
+                    ...CustomerNoTextBox,
+                    ...configObject.CustomerNoTextBox,
+                  }" />
+
               <AccountNumberWithoutBranchCodeNumericDashes16
                 name="AccountNoTextBox"
                 ref="RefAccountNoTextBox"
@@ -103,7 +128,7 @@
                 ref="RefLimitTextBox"
                 :values="configObject.LimitTextBox.LimitTextBoxValue"
                 v-bind="{ ...LimitTextBox, ...configObject.LimitTextBox }"
-                v-if="configObject.LimitTextBox != undefined ? configObject.LimitTextBox.isVisible && accountNumberEntered : false"
+                v-if="configObject.LimitTextBox != undefined ? configObject.LimitTextBox.isVisible && customerIdentifierEntered : false"
                 @GenericTextBox-onChange="(val) => $emit('LimitTextBox-onChange', val)"
                 @GenericTextBox-onBlur="(val) => $emit('LimitTextBox-onBlur', val)"
               />
@@ -260,7 +285,8 @@ import {
   AccountTitleString45,
   GenericTextBox,
   GenericDatePicker,
-  YearNumeric4
+  YearNumeric4,
+  CustomerNumberNumeric6
 } from '@teresol-v2/ui-components';
 export default {
   name: 'MegaSet1000',
@@ -273,7 +299,8 @@ export default {
     AccountTitleString45,
     GenericTextBox,
     GenericDatePicker,
-    YearNumeric4
+    YearNumeric4,
+    CustomerNumberNumeric6
   },
   props: {
     configObj: {}
@@ -285,10 +312,18 @@ export default {
     }
     const configObject = reactive(props.configObj.componentProps);
     const initialAccountNumber = configObject.AccountNoTextBox?.AccountNoTextBoxValue;
-    const accountNumberEntered = ref(Boolean(String(initialAccountNumber ?? '').trim()));
+    const initialCustomerNumber = configObject.CustomerNoTextBox?.CustomerNoTextBoxValue;
+    const customerIdentifierEntered = ref(Boolean(
+      String(initialAccountNumber ?? '').trim() ||
+      String(initialCustomerNumber ?? '').trim()
+    ));
 
     function updateAccountNumberEntered(value) {
-      accountNumberEntered.value = Boolean(String(value ?? '').trim());
+      customerIdentifierEntered.value = Boolean(String(value ?? '').trim());
+    }
+
+    function updateCustomerNumberEntered(value) {
+      customerIdentifierEntered.value = Boolean(String(value ?? '').trim());
     }
 
     function onAccountNoChange(value) {
@@ -299,9 +334,10 @@ export default {
     return {
       onSubmit,
       configObject,
-      accountNumberEntered,
+      customerIdentifierEntered,
       onAccountNoChange,
       updateAccountNumberEntered,
+      updateCustomerNumberEntered,
       BranchDropDown: {
         spanInputs: 18,
         spanLabels: 6
@@ -320,7 +356,10 @@ export default {
       ExitButton: {
         spanInputs: 24
       },
-
+      CustomerNoTextBox: {
+        spanInputs: 18,
+        spanLabels: 6,
+      },
       AccountNoTextBox: {
         spanInputs: 18,
         spanLabels: 6

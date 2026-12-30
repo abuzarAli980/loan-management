@@ -19,7 +19,7 @@ export const MOCK_KIBOR_RATES = {
 export const INITIAL_CUSTOMERS = [
   {
     accountNo: "0081123456000",
-    customerNo: "0081123456000", // 0081-123456-00-0 -> Valid PKR (400,000 remaining)
+    customerNo: "123456", // Valid PKR (400,000 remaining)
     accountTitle: "ABC Company",
     currencyCode: "PKR",
     accountCurrency: "PAKISTANI RUPEES-586",
@@ -30,7 +30,7 @@ export const INITIAL_CUSTOMERS = [
   },
   {
     accountNo: "0000000000000",
-    customerNo: "0000000000000", // 0000-000000-00-0 -> "No limit Available" on OK
+    customerNo: "000000", // "No limit Available" on OK
     accountTitle: "Zero Limit Traders",
     currencyCode: "PKR",
     accountCurrency: "PAKISTANI RUPEES-586",
@@ -41,7 +41,7 @@ export const INITIAL_CUSTOMERS = [
   },
   {
     accountNo: "0082123456000",
-    customerNo: "0082123456000", // 0082-123456-00-0 -> USD rejected on Limit
+    customerNo: "234567", // USD rejected on Limit
     accountTitle: "Global Exports USD",
     currencyCode: "USD",
     accountCurrency: "US DOLLAR-840",
