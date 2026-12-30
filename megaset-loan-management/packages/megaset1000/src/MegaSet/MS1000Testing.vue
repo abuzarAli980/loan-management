@@ -47,6 +47,20 @@ export default {
             isVisible: true,
             label: 'Exit'
           },
+          CustomerNoTextBox: {
+            label: "Customer No.",
+            dataType: "alphaNumeric",
+            inputLength: 30,
+            textColor: "black",
+            labelColor: "black",
+            labelFontWeight: "",
+            mandatory: false,
+            backgroundColor: "white",
+            textAlignment: "left",
+            CustomerNoTextBoxValue: "",
+            isDisabled: false,
+            isVisible: true,
+          },
           AccountNoTextBox: {
             label: 'Customer A/c No',
             isVisible: true
