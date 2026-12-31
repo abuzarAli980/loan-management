@@ -157,12 +157,6 @@ public class LimitAssignService {
         statement.setString(start + 1, customerNo);
     }
 
-    private void setAccount(PreparedStatement statement, int start, UpdateLimitRequestDTO request)
-            throws SQLException {
-        setAccount(statement, start, request.getBranchCode(), request.getAccountType(),
-                request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
-    }
-
     private void setAccount(PreparedStatement statement, int start, String branchCode, String accountType,
             String customerNo, String runNumber, String checkDigit) throws SQLException {
         statement.setString(start, branchCode);

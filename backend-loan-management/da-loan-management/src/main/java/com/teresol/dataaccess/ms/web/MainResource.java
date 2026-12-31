@@ -13,6 +13,7 @@ import com.teresol.dataaccess.ms.util.*;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.POST;
@@ -40,6 +41,12 @@ public class MainResource {
 
     @Inject
     LoanBookService loanBookService;
+
+    @Inject
+    AccrualMarkupService accrualMarkupService;
+
+    @Inject
+    LoanSettlementService loanSettlementService;
 
     @Inject
     LimitAssignService limitAssignService;
@@ -357,4 +364,47 @@ public class MainResource {
               return List.of(BookLoanResponseDTO.error("Unable to book loan"));
           }
       }
+
+    @PUT
+    @Path("/da_updateAccrualMarkup")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    @Operation(summary = "Update accrual markup for active loans in a branch")
+    public List<UpdateAccrualMarkupResponseDTO> updateAccrualMarkup(UpdateAccrualMarkupRequestDTO request) {
+          try {
+              return List.of(accrualMarkupService.update(request));
+          } catch (IllegalArgumentException e) {
+              return List.of(UpdateAccrualMarkupResponseDTO.error(e.getMessage()));
+          } catch (SQLException e) {
+              logger.error("Unable to update active-loan accrual markup", e);
+              return List.of(UpdateAccrualMarkupResponseDTO.error("Unable to update accrual markup"));
+          } catch (IllegalStateException e) {
+              logger.error("Unable to update active-loan accrual markup", e);
+              return List.of(UpdateAccrualMarkupResponseDTO.error(e.getMessage()));
+          }
+    }
+
+    @PUT
+    @Path("/da_settleMaturedLoans")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    @Operation(summary = "Settle matured active loans for a branch")
+    public List<LoanSettlementResponseDTO> settleMaturedLoans(LoanSettlementRequestDTO request) {
+        return loanSettlementService.settleMaturedLoans(request);
+    }
+
+    @GET
+    @Path("/da_getSettlementVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Blocking
+    public List<VoucherEntryResDto> getSettlementVoucherEntries(
+            @BeanParam SettlementVoucherReqDto request) throws SQLException {
+        try {
+            return loanSettlementService.getSettlementVoucherEntries(request);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
 }

@@ -17,6 +17,7 @@ import com.teresol.dataaccess.ms.connection.Datasources;
 import com.teresol.dataaccess.ms.dto.authorize.*;
 import com.teresol.dataaccess.ms.querystores.LoanBookQueries;
 import com.teresol.dataaccess.ms.querystores.autorizeloan.AuthorizeLoan;
+import com.teresol.dataaccess.ms.util.BalanceHashUtil;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -30,6 +31,9 @@ public class AuthService {
 
     @Inject
     Datasources datasources;
+
+    @Inject
+    BalanceHashUtil balanceHashUtil;
 
     public List<LoanListResDto> getLoanList(LoanListReqDto request) throws Exception {
         String branchCode = requirePattern(
@@ -252,16 +256,22 @@ public class AuthService {
                 throw new IllegalStateException("Expected one GL account row to be updated");
             }
 
+            BigDecimal newLedgerBalance = getCustomerLedgerBalance(connection, request)
+                    .add(request.getLoanAmount());
+            String accountHash = balanceHashUtil.computeAccountHash(
+                    request.getBranchCode(), request.getAccountType(), request.getCustomerNo(),
+                    request.getRunNumber(), request.getCheckDigit(), newLedgerBalance);
             int accountRows;
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeBookLoanUpdateCustomerAccountSql())) {
                 statement.setBigDecimal(1, request.getLoanAmount());
-                statement.setBigDecimal(2, request.getLoanAmount());
-                statement.setString(3, request.getBranchCode());
-                statement.setString(4, request.getAccountType());
-                statement.setString(5, request.getCustomerNo());
-                statement.setString(6, request.getRunNumber());
-                statement.setString(7, request.getCheckDigit());
+                statement.setBigDecimal(2, newLedgerBalance);
+                statement.setString(3, accountHash);
+                statement.setString(4, request.getBranchCode());
+                statement.setString(5, request.getAccountType());
+                statement.setString(6, request.getCustomerNo());
+                statement.setString(7, request.getRunNumber());
+                statement.setString(8, request.getCheckDigit());
                 accountRows = statement.executeUpdate();
             }
             if (accountRows != 1) {
@@ -271,6 +281,27 @@ public class AuthService {
         }
 
         return decisionResponse("ACTIVE", "AUTHORIZED", "Loan authorization completed successfully");
+    }
+
+    private BigDecimal getCustomerLedgerBalance(Connection connection, AuthBookReqDto request) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(authorizeLoan.authorizeBookLoanGetCustomerAccountBalanceSql())) {
+            statement.setString(1, request.getBranchCode());
+            statement.setString(2, request.getAccountType());
+            statement.setString(3, request.getCustomerNo());
+            statement.setString(4, request.getRunNumber());
+            statement.setString(5, request.getCheckDigit());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("Customer account was not found during loan authorization");
+                }
+                BigDecimal balance = result.getBigDecimal("ledger_balance");
+                if (balance == null) {
+                    throw new SQLException("Customer account ledger balance is null");
+                }
+                return balance;
+            }
+        }
     }
 
     public List<VoucherEntryResDto> getVoucherEntries(VoucherEntryReqDto request) throws SQLException {

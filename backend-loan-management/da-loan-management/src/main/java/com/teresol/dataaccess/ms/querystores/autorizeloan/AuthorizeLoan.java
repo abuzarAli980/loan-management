@@ -145,10 +145,17 @@ public class AuthorizeLoan {
                "WHERE branch_code = ? AND iden = ? ";
     }
 
+    public String authorizeBookLoanGetCustomerAccountBalanceSql() {
+        return "SELECT ledger_balance FROM LM1.account " +
+               "WHERE branch_code = ? AND account_type = ? " +
+               "AND customer_no = ? AND run_number = ? " +
+               "AND check_digit = ? FOR UPDATE";
+    }
+
     public String authorizeBookLoanUpdateCustomerAccountSql() {
         return "UPDATE LM1.account " +
                "SET shadow_credit = shadow_credit - ?, " +
-               "ledger_balance = ledger_balance + ? " +
+               "ledger_balance = ?, hash_balance = ? " +
                "WHERE branch_code = ? " + 
                "AND account_type = ? " +
                "AND customer_no = ? " +
@@ -287,7 +294,7 @@ public class AuthorizeLoan {
     
     public String rejectBookLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
-            "SET auth_status = 'REJECTED', loan_status = 'CANCELLED' auth_by = ?, auth_at = ? " +
+            "SET auth_status = 'REJECTED', loan_status = 'CANCELLED', auth_by = ?, auth_at = ? " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 

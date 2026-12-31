@@ -106,6 +106,23 @@ public interface LoanDataAccessClient {
     List<BookLoanResponseDTO> bookLoan(BookLoanRequestDTO request);
 
     @PUT
+    @Path("/da_updateAccrualMarkup")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    List<UpdateAccrualMarkupResponseDTO> updateAccrualMarkup(UpdateAccrualMarkupRequestDTO request);
+
+    @PUT
+    @Path("/da_settleMaturedLoans")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    List<LoanSettlementResponseDTO> settleMaturedLoans(LoanSettlementRequestDTO request);
+
+    @GET
+    @Path("/da_getSettlementVoucherEntries")
+    @Produces(MediaType.APPLICATION_JSON)
+    List<VoucherEntryResDto> getSettlementVoucherEntries(@BeanParam SettlementVoucherReqDto request);
+
+    @PUT
     @Path("/da_authorizeBookLoan")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)

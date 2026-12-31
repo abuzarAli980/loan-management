@@ -86,9 +86,11 @@ public class LoanCancelPostResponseDTO {
     private LocalDateTime loggedAt;
 
     @ResponseParam(name = "errorMessage")
+    @JsonProperty("errorMessage")
     private String errorMessage;
 
     @ResponseParam(name = "mBoolean")
+    @JsonProperty("mBoolean")
     private boolean mBoolean;
 
     public Long getHistoryId() { return historyId; }

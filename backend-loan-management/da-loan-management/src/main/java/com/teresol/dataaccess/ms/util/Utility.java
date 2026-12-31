@@ -42,12 +42,6 @@ public class Utility {
     @Inject
     Logger logger;
 
-    @Inject
-    ConstantValues constantValues;
-
-
-    private Utility() { } //Prevent the class from being constructed
-    
     public static boolean checkEquality(List<String> list1, List<String> list2){
         return (list1.size()==list2.size());
 
@@ -105,7 +99,6 @@ public class Utility {
                 try{
                     field.setAccessible(true);
                     Table column = field.getAnnotation(Table.class);
-                    ResponseParam responseParam = field.getAnnotation(ResponseParam.class);
 
 
                     Object value = rst.getObject(column.column());
@@ -143,79 +136,79 @@ public class Utility {
     {
 
         if(getMessage.contains("UNIQUE KEY")){
-            return constantValues.projectName + constantValues.uniqueKeyConstraintCode + " : "+ constantValues.uniqueKeyConstraintDesc;
+            return ConstantValues.projectName + ConstantValues.uniqueKeyConstraintCode + " : "+ ConstantValues.uniqueKeyConstraintDesc;
         }
         else if(getMessage.contains("timeout")){
-            return constantValues.projectName + constantValues.timeOutCode + " : "+ constantValues.timeOutDesc;
+            return ConstantValues.projectName + ConstantValues.timeOutCode + " : "+ ConstantValues.timeOutDesc;
         }
         else if(getMessage.contains("FOREIGN KEY"))
         {
             logger.info("Foreign Key Exception");
-            return constantValues.projectName + constantValues.foreignKeyConstraintCode + " : "+ constantValues.foreignKeyConstraintDesc;
+            return ConstantValues.projectName + ConstantValues.foreignKeyConstraintCode + " : "+ ConstantValues.foreignKeyConstraintDesc;
         }
         else if(getMessage.contains("NullPointerException"))
         {
             logger.info("Null Pointer Exception Exception");
-            return constantValues.projectName + constantValues.nullPointerExceptionCode + " : "+ constantValues.nullPointerExceptionDesc;
+            return ConstantValues.projectName + ConstantValues.nullPointerExceptionCode + " : "+ ConstantValues.nullPointerExceptionDesc;
         }
         else if(getMessage.contains("SQLCODE=-420, SQLSTATE=22018, SQLERRMC=DECFLOAT"))
         {
             logger.info("Invalid Date Format");
-            return constantValues.projectName + constantValues.invalidDateFormatCode + " : "+ constantValues.invalidDateFormatDesc;
+            return ConstantValues.projectName + ConstantValues.invalidDateFormatCode + " : "+ ConstantValues.invalidDateFormatDesc;
         }
         else if(getMessage.contains("SQLCODE=-803, SQLSTATE=23505, SQLERRMC=2"))
         {
             logger.info("Sql Integrity Constraint Violation Exception");
-            return constantValues.projectName + constantValues.integrityConstraindeCode + " : "+ constantValues.integrityConstraindeCodeDesc;
+            return ConstantValues.projectName + ConstantValues.integrityConstraindeCode + " : "+ ConstantValues.integrityConstraindeCodeDesc;
         }
         else if(getMessage.contains("SQLCODE=-180, SQLSTATE=22007, SQLERRMC=null"))
         {
             logger.info("Invalid Date Format");
-            return constantValues.projectName + constantValues.invalidDateOrTimeFormatCode + " : "+ constantValues.invalidDateOrTimeFormatDesc;
+            return ConstantValues.projectName + ConstantValues.invalidDateOrTimeFormatCode + " : "+ ConstantValues.invalidDateOrTimeFormatDesc;
         }
         else if(getMessage.contains("SQLCODE=-420, SQLSTATE=22018, SQLERRMC=DECIMAL"))
         {
             logger.info("Invalid Decimal/Integer Format");
-            return constantValues.projectName + constantValues.invalidDecimalFormatCode + " : "+ constantValues.invalidDecimalFormatDesc;
+            return ConstantValues.projectName + ConstantValues.invalidDecimalFormatCode + " : "+ ConstantValues.invalidDecimalFormatDesc;
         }
         else if(getMessage.contains("SQLCODE=-206, SQLSTATE=42703"))
         {
             logger.info("Invalid format for String datatype");
-            return constantValues.projectName + constantValues.invalidStringDataTypeCode + " : "+ constantValues.invalidStringDataTypeDesc;
+            return ConstantValues.projectName + ConstantValues.invalidStringDataTypeCode + " : "+ ConstantValues.invalidStringDataTypeDesc;
         }
         else if(getMessage.contains("SQLCODE=-180, SQLSTATE=22007, SQLERRMC=null"))
         {
             logger.info("Invalid Date Time Format");
-            return constantValues.projectName + constantValues.invalidDateTimeFormatCode + " : "+ constantValues.invalidDateTimeFormatDesc;
+            return ConstantValues.projectName + ConstantValues.invalidDateTimeFormatCode + " : "+ ConstantValues.invalidDateTimeFormatDesc;
         }
         else if(getMessage.contains("SQLCODE=-204, SQLSTATE=42704"))
         {
             logger.info("Table Does not Exists");
-            return constantValues.projectName + constantValues.invalidTableNameCode + " : "+ constantValues.invalidTableNameDesc;
+            return ConstantValues.projectName + ConstantValues.invalidTableNameCode + " : "+ ConstantValues.invalidTableNameDesc;
         }
         else if(getMessage.contains("SQLCODE=-104, SQLSTATE=42601"))
         {
             logger.info("Object Name was correctly specified in the SQL");
-            return constantValues.projectName + constantValues.invalidObjectNameCode + " : "+ constantValues.invalidObjectNameDesc;
+            return ConstantValues.projectName + ConstantValues.invalidObjectNameCode + " : "+ ConstantValues.invalidObjectNameDesc;
         }
         else if(getMessage.contains("Invalid object name"))
         {
             logger.info("Field Does not Exists");
-            return constantValues.projectName + constantValues.invalidFieldCode + " : "+ constantValues.invalidFieldDesc;
+            return ConstantValues.projectName + ConstantValues.invalidFieldCode + " : "+ ConstantValues.invalidFieldDesc;
         }
         else if(getMessage.contains("Invalid column name"))
         {
             logger.info("Column Does not Exists");
-            return constantValues.projectName + constantValues.invalidColumnCode + " : "+ constantValues.invalidColumnDesc;
+            return ConstantValues.projectName + ConstantValues.invalidColumnCode + " : "+ ConstantValues.invalidColumnDesc;
         }
         else if(getMessage.contains("SQLCODE=-433, SQLSTATE=22001"))
         {
             logger.info("Value null is too long.");
-            return constantValues.projectName + constantValues.tooLongValueCode + " : "+ constantValues.tooLongValueDesc;
+            return ConstantValues.projectName + ConstantValues.tooLongValueCode + " : "+ ConstantValues.tooLongValueDesc;
         }
         else{
             logger.info("General Exception");
-            return constantValues.projectName + constantValues.generalExceptionCode + " : "+ constantValues.generalExceptionDesc;
+            return ConstantValues.projectName + ConstantValues.generalExceptionCode + " : "+ ConstantValues.generalExceptionDesc;
         }
     }
 
