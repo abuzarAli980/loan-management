@@ -22,10 +22,9 @@ public class LimitAssignService {
     Datasources datasources;
 
     public LimitAssignResponseDTO getLimit(LimitAssignRequestDTO request) throws SQLException, LimitException {
-        validateAccount(request);
+        validateCustomer(request);
         try (Connection connection = datasources.getConnection()) {
-            validateAccountCurrency(connection, request.getBranchCode(), request.getAccountType(),
-                    request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+            validateCustomerPkrAccount(connection, request.getBranchCode(), request.getCustomerNo());
             try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.GET_LIMIT)) {
 
                 setCustomer(statement, 1, request.getBranchCode(), request.getCustomerNo());
@@ -53,8 +52,7 @@ public class LimitAssignService {
             connection.setAutoCommit(false);
             boolean committed = false;
             try {
-                validateAccountCurrency(connection, request.getBranchCode(), request.getAccountType(),
-                        request.getCustomerNo(), request.getRunNumber(), request.getCheckDigit());
+                validateCustomerPkrAccount(connection, request.getBranchCode(), request.getCustomerNo());
                 BigDecimal utilized = findLimit(connection, request);
                 if (utilized == null) {
                     try (PreparedStatement lock = connection.prepareStatement(LimitAssignQueries.LOCK_LIMIT_TABLE)) {
@@ -166,15 +164,20 @@ public class LimitAssignService {
         statement.setString(start + 4, checkDigit);
     }
 
-    private void validateAccountCurrency(Connection connection, String branchCode, String accountType,
-            String customerNo, String runNumber, String checkDigit) throws SQLException, LimitException {
-        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.FIND_ACCOUNT)) {
-            setAccount(statement, 1, branchCode, accountType, customerNo, runNumber, checkDigit);
+    private void validateCustomerPkrAccount(Connection connection, String branchCode, String customerNo)
+            throws SQLException, LimitException {
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.FIND_CUSTOMER)) {
+            setCustomer(statement, 1, branchCode, customerNo);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
-                    throw new LimitException(404, "Account number does not exist");
+                    throw new LimitException(404, "Customer not found");
                 }
-                if (!"PKR".equals(result.getString("currency"))) {
+            }
+        }
+        try (PreparedStatement statement = connection.prepareStatement(LimitAssignQueries.FIND_CUSTOMER_PKR_ACCOUNT)) {
+            setCustomer(statement, 1, branchCode, customerNo);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
                     throw new LimitException(400, "Only PKR accounts are allowed");
                 }
             }
@@ -182,7 +185,7 @@ public class LimitAssignService {
     }
 
     private void validateUpdate(UpdateLimitRequestDTO request) throws LimitException {
-        validateAccount(request);
+        validateCustomer(request);
         BigDecimal amount = request.getLimitAmount();
         if (amount == null
                 || amount.signum() <= 0
@@ -193,28 +196,24 @@ public class LimitAssignService {
         }
     }
 
-    private void validateAccount(LimitAssignRequestDTO request) throws LimitException {
+    private void validateCustomer(LimitAssignRequestDTO request) throws LimitException {
         if (request == null
                 || !isDigits(request.getBranchCode())
-                || !isDigits(request.getAccountType())
-                || !isDigits(request.getCustomerNo())
-                || !isDigits(request.getRunNumber())
-                || !isDigits(request.getCheckDigit())) {
-            throw new LimitException(400,
-                    "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+                || !isSixDigits(request.getCustomerNo())) {
+            throw new LimitException(400, "branchCode and 6-digit customerNo are required");
         }
     }
 
-    private void validateAccount(UpdateLimitRequestDTO request) throws LimitException {
+    private void validateCustomer(UpdateLimitRequestDTO request) throws LimitException {
         if (request == null
                 || !isDigits(request.getBranchCode())
-                || !isDigits(request.getAccountType())
-                || !isDigits(request.getCustomerNo())
-                || !isDigits(request.getRunNumber())
-                || !isDigits(request.getCheckDigit())) {
-            throw new LimitException(400,
-                    "branchCode, accountType, customerNo, runNumber and checkDigit are required digits");
+                || !isSixDigits(request.getCustomerNo())) {
+            throw new LimitException(400, "branchCode and 6-digit customerNo are required");
         }
+    }
+
+    private static boolean isSixDigits(String value) {
+        return value != null && value.matches("[0-9]{6}");
     }
 
     private static boolean isDigits(String value) {

@@ -15,6 +15,12 @@ public class LimitAssignQueries {
 
     public static final String FIND_ACCOUNT = "SELECT currency FROM LM1.account " + BY_ACCOUNT + " WITH UR";
 
+    public static final String FIND_CUSTOMER =
+            "SELECT 1 FROM LM1.customer " + BY_CUSTOMER + " WITH UR";
+
+    public static final String FIND_CUSTOMER_PKR_ACCOUNT =
+            "SELECT 1 FROM LM1.account " + BY_CUSTOMER + " AND currency = 'PKR' FETCH FIRST 1 ROW ONLY WITH UR";
+
     // Used to check the account before an update
     public static final String FIND_LIMIT = "SELECT utilized_limit, status FROM LM1.credit_limit " + BY_CUSTOMER;
 

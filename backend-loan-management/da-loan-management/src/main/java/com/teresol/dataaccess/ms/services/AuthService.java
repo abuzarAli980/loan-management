@@ -243,13 +243,20 @@ public class AuthService {
                 throw new IllegalStateException("Expected two transaction rows to be updated");
             }
 
+            GlAccountBalance glAccount = getGlAccountBalance(connection, request.getBranchCode(), request.getIden());
+            BigDecimal newGlBalance = glAccount.balance().subtract(request.getLoanAmount());
+            String glHash = balanceHashUtil.computeGlHash(
+                    request.getBranchCode(), glAccount.iden(), glAccount.mainHead(),
+                    glAccount.subHead1(), glAccount.subHead2(), glAccount.runNumber(),
+                    glAccount.checkDigit(), newGlBalance);
             int glRows;
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeBookLoanUpdateGlAccountSql())) {
                 statement.setBigDecimal(1, request.getLoanAmount());
-                statement.setBigDecimal(2, request.getLoanAmount());
-                statement.setString(3, request.getBranchCode());
-                statement.setString(4, request.getIden());
+                statement.setBigDecimal(2, newGlBalance);
+                statement.setString(3, glHash);
+                statement.setString(4, request.getBranchCode());
+                statement.setString(5, request.getIden());
                 glRows = statement.executeUpdate();
             }
             if (glRows != 1) {
@@ -281,6 +288,32 @@ public class AuthService {
         }
 
         return decisionResponse("ACTIVE", "AUTHORIZED", "Loan authorization completed successfully");
+    }
+
+    private GlAccountBalance getGlAccountBalance(Connection connection, String branchCode, String iden)
+            throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(authorizeLoan.authorizeBookLoanGetGlAccountSql())) {
+            statement.setString(1, branchCode);
+            statement.setString(2, iden);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("GL account was not found during loan authorization");
+                }
+                BigDecimal balance = result.getBigDecimal("balance");
+                if (balance == null) {
+                    throw new SQLException("GL account balance is null");
+                }
+                return new GlAccountBalance(
+                        result.getString("iden"),
+                        result.getString("main_head"),
+                        result.getString("sub_head_1"),
+                        result.getString("sub_head_2"),
+                        result.getString("run_number"),
+                        result.getString("check_digit"),
+                        balance);
+            }
+        }
     }
 
     private BigDecimal getCustomerLedgerBalance(Connection connection, AuthBookReqDto request) throws SQLException {
@@ -441,7 +474,7 @@ public class AuthService {
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.authorizeCancelLoanUpdateTransactionSql())) {
                 bindTransaction(statement, financial);
-                requireTwoRows(statement.executeUpdate(), "transaction rows to be updated");
+                requireFourRows(statement.executeUpdate(), "transaction rows to be updated");
             }
         }
 
@@ -628,8 +661,12 @@ public class AuthService {
                     request.getCheckDigit(), request.getLoanAmount());
             requireOneRow(insertHistory(connection, authorizeLoan.rejectCancelLoanInsertHistorySql(), history),
                     "loan history row to be inserted");
-            requireOneRow(updateLoan(connection, authorizeLoan.rejectCancelLoanUpdateLoanSql(), history),
-                    "loan row to be updated");
+            try (PreparedStatement statement =
+                        connection.prepareStatement(authorizeLoan.rejectCancelLoanUpdateLoanSql())) {
+                statement.setString(1, history.loanNo());
+                statement.setString(2, history.loanYear());
+                requireOneRow(statement.executeUpdate(), "loan row to be updated");
+            }
 
             try (PreparedStatement statement =
                         connection.prepareStatement(authorizeLoan.rejectCancelLoanUpdateGlAccountSql())) {
@@ -833,6 +870,12 @@ public class AuthService {
         }
     }
 
+    private void requireFourRows(int affectedRows, String description) {
+        if (affectedRows != 4) {
+            throw new IllegalStateException("Expected four " + description + ", got " + affectedRows);
+        }
+    }
+
     private List<LoanDecisionResDto> decisionResponse(String loanStatus, String authStatus, String message) {
         LoanDecisionResDto response = new LoanDecisionResDto();
         response.setLoanStatus(loanStatus);
@@ -872,5 +915,15 @@ public class AuthService {
 
     private record AuthorizedLoanTerms(
             int noOfDays, String documentRefNo, String remarks) {
+    }
+
+    private record GlAccountBalance(
+            String iden,
+            String mainHead,
+            String subHead1,
+            String subHead2,
+            String runNumber,
+            String checkDigit,
+            BigDecimal balance) {
     }
 }

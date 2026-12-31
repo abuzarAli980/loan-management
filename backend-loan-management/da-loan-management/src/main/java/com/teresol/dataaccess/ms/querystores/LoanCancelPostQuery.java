@@ -102,8 +102,8 @@ public final class LoanCancelPostQuery {
                 loan_option, loan_status, auth_status, created_by, created_at,
                 auth_by, auth_at, logged_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, 'CANCEL', ?, 'PENDING', ?, CURRENT TIMESTAMP,
-                    NULL, NULL, CURRENT TIMESTAMP)
+            VALUES (?, ?, ?, ?, ?, ?, 'CANCEL', ?, 'PENDING', ?, ?,
+                    NULL, NULL, ?)
             """;
 
     public static final String INSERT_TRANSACTION = """
@@ -115,7 +115,7 @@ public final class LoanCancelPostQuery {
                 status, post_date, tran_time, post_by, auth_by, auth_date
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    CURRENT TIME, ?, NULL, NULL)
+                    ?, ?, NULL, NULL)
             """;
 
     public static final String GET_HISTORY_BY_SEQUENCE = """

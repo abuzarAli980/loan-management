@@ -6,9 +6,12 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
@@ -147,7 +150,7 @@ public class LoanCancelService {
                 String voucherNo = getNextVoucherNo(connection);
                 int nextSequence = getNextHistorySequence(connection, loan);
 
-                insertHistory(connection, loan, postBy, nextSequence);
+                insertHistory(connection, loan, postBy, nextSequence, currentDate);
                 insertCancellationTransactions(
                         connection, loan, assetGl, dealAmount, currency,
                         currentDate, postBy, voucherNo);
@@ -395,8 +398,9 @@ public class LoanCancelService {
         }
     }
 
-    private void insertHistory(Connection connection, LoanRecord loan, String postBy, int sequence)
-            throws SQLException {
+    private void insertHistory(Connection connection, LoanRecord loan, String postBy, int sequence,
+            LocalDate currentDate) throws SQLException {
+        Timestamp historyTimestamp = Timestamp.valueOf(LocalDateTime.of(currentDate, LocalTime.now()));
         try (PreparedStatement statement = connection.prepareStatement(LoanCancelPostQuery.INSERT_HISTORY)) {
             statement.setString(1, loan.loanNo());
             statement.setShort(2, loan.loanYear());
@@ -406,6 +410,8 @@ public class LoanCancelService {
             statement.setString(6, loan.remarks());
             statement.setString(7, loan.loanStatus());
             statement.setString(8, postBy);
+            statement.setTimestamp(9, historyTimestamp);
+            statement.setTimestamp(10, historyTimestamp);
             requireOneUpdated(statement.executeUpdate(), "cm_loan_history insert");
         }
     }
@@ -448,7 +454,8 @@ public class LoanCancelService {
             statement.setNull(21, Types.VARCHAR);
             statement.setString(22, "PENDING");
             statement.setDate(23, Date.valueOf(currentDate));
-            statement.setString(24, postBy);
+            statement.setTime(24, Time.valueOf(LocalTime.now()));
+            statement.setString(25, postBy);
             requireOneUpdated(statement.executeUpdate(), "transaction_table insert");
         }
     }

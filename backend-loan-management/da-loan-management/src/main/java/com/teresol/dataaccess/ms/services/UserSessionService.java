@@ -6,6 +6,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -104,10 +107,15 @@ public class UserSessionService {
         }
 
         try (Connection connection = datasources.getConnection()) {
+            LocalDate businessDate = findBusinessDate(connection, keycloakSub);
+            Timestamp loginTimestamp = Timestamp.valueOf(
+                    LocalDateTime.of(businessDate != null ? businessDate : LocalDate.now(), LocalTime.now()));
+
             int updated;
             try (PreparedStatement statement =
                     connection.prepareStatement(UserSessionQueries.UPDATE_SIGN_ON)) {
-                statement.setString(1, keycloakSub);
+                statement.setTimestamp(1, loginTimestamp);
+                statement.setString(2, keycloakSub);
                 updated = statement.executeUpdate();
             }
 
@@ -141,6 +149,20 @@ public class UserSessionService {
 
             logger.infof("Updated sign_on_status=LOGGED_OUT for keycloakSub=%s", keycloakSub);
             return List.of(readSessionSummary(connection, keycloakSub, "Sign-off recorded successfully"));
+        }
+    }
+
+    private LocalDate findBusinessDate(Connection connection, String keycloakSub) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement(UserSessionQueries.FIND_BUSINESS_DATE_BY_KEYCLOAK_SUB)) {
+            statement.setString(1, keycloakSub);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    Date tDate = rs.getDate("t_date");
+                    return tDate == null ? null : tDate.toLocalDate();
+                }
+                return null;
+            }
         }
     }
 
