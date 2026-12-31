@@ -72,7 +72,7 @@ Used in **Modify**, **Cancel**, **Inquire** (`MegaSet1000` Set 4), and **Authori
   1. Filter (`1000` Set 3): Enter `0000000000000` → click `Ok` → `"No limit Available"` + field clears.
   2. Filter (`1000` Set 3): Enter `0081123456000` → click `Ok` → opens `1005` (`Limit Balance: 400,000.00`).
   3. Main (`1005`): Test `No. of Days = 0` → alert & clears. Enter `Deal Amount = 10000`, `Doc Ref = ABCD / 1234 / 2026`, `Remarks = Test`, `No. of Days = 100`, `Base = FIXED RATE`, `Base Rate = 0.00`, `Spread Rate = 2.00` → `Profit Amount = 54.79`, `Receivable = 10,054.79`, `Book` enables.
-  4. Voucher (`1007`): Click `Print` → alert & stays on `1007`. Click `Ok` → parked-for-auth alert & returns to `1003`.
+  4. Click `Book` → parked-for-authorization alert and returns to `1003`; the voucher is shown after authorization instead.
 * **Modify Loan (`CRM_LN_UC2_MODIFY_LOAN`):**
   1. Filter (`1000` Set 4): Test `0002/2026` (`"Loan is Paid"`), `0003/2026` (`"Loan is Cancelled"`), `0004/2026` (`"Authorization is Pending..."`).
   2. Filter (`1000` Set 4): Enter `0001/2026` → opens `1005` (`Modify` disabled). Edit `Remarks`, `Doc Ref`, or `No. of Days` → `Modify` enables (reverting re-disables). Click `Modify` → parked-for-auth alert & returns to `1003`.
@@ -84,7 +84,9 @@ Used in **Modify**, **Cancel**, **Inquire** (`MegaSet1000` Set 4), and **Authori
 * **Authorization (`CRM_AU_UC1_AUTH_BOOK` / `UC2_AUTH_MODIFY` / `UC3_AUTH_CANCEL`):**
   1. `0004/2026` (plus any newly booked loan) appears in **Authorization → Book** (`1006`).
   2. Any modified loan appears in **Authorization → Modify**; any cancelled loan appears in **Authorization → Cancel**.
-  3. Select row → click `View` (`1005`) → `Back` enables `Authorize` / `Reject`.
+  3. Each pending-loan list shows loan number/year, account title/number, currency, pending action, and deal amount.
+  4. Select row → click `View` (`1005`) → `Back` enables `Authorize` / `Reject`.
+  5. In **Authorization → Book**, click `Authorize` → the loan is approved and voucher (`1007`) opens. `Print` downloads the formatted voucher PDF; `Ok` exits to `1003`.
 * **Assign Limit (`CRM_LM_UC1_ASSIGN_LIMIT`):**
   1. Test `0082123456000` (USD) → `"Only PKR Accounts are Allowed for Limit"`.
   2. Test `0081123456000` (PKR) → enter formatted limit amount → parks for authorization.

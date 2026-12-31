@@ -9,7 +9,7 @@
                 <br />
                 <span class="Header globalFont">{{ $route.meta.title }}</span>
               </el-col>
-              <el-col :lg="7" :md="8">
+              <el-col :lg="8" :md="9" style="text-align: right; padding-right: 1%">
                 <br />
                 <span class="Header globalFont">{{ version }}</span>
               </el-col>
@@ -50,7 +50,8 @@
 
 <script>
 import { APP_MODE } from "./config/appMode";
-import { reactive, ref } from "@vue/reactivity";
+import { reactive, ref, watch } from "vue";
+import { useStore } from "vuex";
 import axios from "axios";
 import { getToken, useKeycloak } from "@teresol/vue-keycloak";
 import { confirmOptions } from "../src/mixins/alertOption.js";
@@ -95,6 +96,7 @@ export default {
     },
   },
   setup() {
+    const store = useStore();
     const isAuthenticated = APP_MODE.useMockAuth
       ? ref(true)
       : useKeycloak().isAuthenticated;
@@ -109,7 +111,8 @@ export default {
       const token = APP_MODE.useMockAuth ? "mock-dev-token" : await getToken();
 
       config.headers = {
-        Authorization: `Bearer ${token}`,
+        ...config.headers,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         "X-LOGGING-ID": `${UUID.value}`,
       };
 
@@ -120,7 +123,12 @@ export default {
         }
       }
 
-      if (config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES) {
+      const isSessionApi =
+        config.url == process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES ||
+        config.url == process.env.VUE_APP_SERVICES_SIGN_ON ||
+        config.url == process.env.VUE_APP_SERVICES_SIGN_OFF;
+
+      if (!isSessionApi) {
         const buttonsList = document.querySelectorAll("._custom_button");
         if (buttonsList) {
           for (let index = 0; index < buttonsList.length; index++) {
@@ -135,9 +143,12 @@ export default {
     axios.interceptors.response.use(
       async (response) => {
         document.body.classList.remove("loading-indicator");
-        if (
-          response.config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES
-        ) {
+        const isSessionApi =
+          response.config.url == process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES ||
+          response.config.url == process.env.VUE_APP_SERVICES_SIGN_ON ||
+          response.config.url == process.env.VUE_APP_SERVICES_SIGN_OFF;
+
+        if (!isSessionApi) {
           const buttonsList = document.querySelectorAll("._custom_button");
           if (buttonsList) {
             for (let index = 0; index < buttonsList.length; index++) {
@@ -163,6 +174,18 @@ export default {
         return Promise.reject(error);
       }
     );
+
+    if (!APP_MODE.useMockAuth) {
+      watch(
+        isAuthenticated,
+        (authed) => {
+          if (authed && !store.getters.getUsersAllowedAcivities) {
+            store.dispatch("getUsersAllowedAcivities");
+          }
+        },
+        { immediate: true }
+      );
+    }
 
     const version = process.env.VUE_APP_APPVERSION;
     return {

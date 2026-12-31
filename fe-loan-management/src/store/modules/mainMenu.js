@@ -5,7 +5,8 @@ import { options } from "../../mixins/alertOption.js";
 import CompareList from "../../utilities/userActivitiesMapper.js";
 import { APP_MODE } from "../../config/appMode.js";
 
-const SESSION_KEY = "bahl_loan_mock_session_v1";
+const SESSION_KEY = "bahl_loan_mock_session_v2";
+const SIGNON_RECORDED_SID_KEY = "bahl_kc_signon_recorded_sid";
 
 function padLeadingZeros(num, size) {
   let s = (num ?? "") + "";
@@ -57,6 +58,15 @@ const getters = {
   getDisableLockScreen: (state) => state.disableLockScreen,
   getUsersAllowedAcivities: (state) => state.usersAllowedAcivities,
   getUsersAllowedAllAcivities: (state) => state.usersAllowedAllAcivities,
+  getAllowedActivities: (state) =>
+    Array.isArray(state.usersAllowedAcivities?.allActivities)
+      ? state.usersAllowedAcivities.allActivities
+      : [],
+  hasRight: (state) => (right) => {
+    const rights = state.usersAllowedAcivities?.allActivities;
+    if (!Array.isArray(rights)) return false;
+    return rights.includes(right);
+  },
   getSideBarActivities: (state) => state.sideBarActivities,
   getRoute: (state) => state.route,
 };
@@ -71,11 +81,12 @@ const actions = {
   updateBranchDate({ commit }, isoDate) {
     commit("updateBranchDate", isoDate);
   },
-  async getUsersAllowedAcivities({ commit }) {
+  async getUsersAllowedAcivities({ commit, state }) {
     if (APP_MODE.useMockAuth) return true;
+    if (state.usersAllowedAcivities) return true;
     try {
-      const { isAuthenticated } = useKeycloak();
-      if (isAuthenticated) {
+      const { isAuthenticated, keycloak } = useKeycloak();
+      if (isAuthenticated?.value) {
         const token = await getToken();
         const response = await axios.get(
           process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES,
@@ -83,11 +94,45 @@ const actions = {
         );
         if (response.status !== 200) throw new Error();
         commit("setUsersAllowedAcivities", response.data);
+
+        // Record sign-on once per Keycloak session ID (after reading previous lastSignOnDate)
+        const signOnUrl = process.env.VUE_APP_SERVICES_SIGN_ON;
+        const sid = keycloak?.tokenParsed?.sid || response.data?.userId || "";
+        if (signOnUrl && sid && sessionStorage.getItem(SIGNON_RECORDED_SID_KEY) !== sid) {
+          try {
+            await axios.put(
+              signOnUrl,
+              {},
+              { headers: { Authorization: "Bearer " + token } }
+            );
+            sessionStorage.setItem(SIGNON_RECORDED_SID_KEY, sid);
+          } catch (signOnErr) {
+            console.warn("Sign-on status update skipped:", signOnErr?.message || signOnErr);
+          }
+        }
         return true;
       }
     } catch (error) {
       ElMessageBox.alert(error.message, "Message", options);
     }
+  },
+  async signOffSession() {
+    sessionStorage.removeItem(SIGNON_RECORDED_SID_KEY);
+    if (APP_MODE.useMockAuth) return true;
+    const signOffUrl = process.env.VUE_APP_SERVICES_SIGN_OFF;
+    if (!signOffUrl) return true;
+    try {
+      const token = await getToken();
+      if (!token) return true;
+      await axios.put(
+        signOffUrl,
+        {},
+        { headers: { Authorization: "Bearer " + token } }
+      );
+    } catch (error) {
+      console.warn("Sign-off status update failed (continuing Keycloak logout):", error?.message || error);
+    }
+    return true;
   },
   async killTransition({ rootGetters, commit }) {
     const url = rootGetters.getURL;
@@ -145,18 +190,21 @@ const actions = {
 };
 
 const mutations = {
-  setMockSession(state, { branchCode, userId, branchDate, lastSignOnDate }) {
+  setMockSession(
+    state,
+    { branchCode, branchName, userId, allActivities, branchDate, lastSignOnDate }
+  ) {
     state.isLoggedIn = true;
     state.header.loginBranch = padLeadingZeros(branchCode, 4);
     state.header.loginUserId = userId;
     state.header.loginBranchDate = branchDate;
     state.usersAllowedAcivities = {
       branchCode: state.header.loginBranch,
+      branchName: branchName || "",
       userId,
       branchDate,
       lastSignOnDate,
-      modules: [{ moduleCode: "CREDITMGMT" }],
-      allActivities: [],
+      allActivities: Array.isArray(allActivities) ? [...allActivities] : [],
     };
     sessionStorage.setItem(
       SESSION_KEY,
@@ -198,12 +246,10 @@ const mutations = {
   setUsersAllowedAcivities(state, val) {
     state.isLoggedIn = true;
     state.usersAllowedAcivities = val;
-    state.usersAllowedAllAcivities = CompareList(val.allActivities);
+    state.usersAllowedAllAcivities = CompareList(val?.allActivities || []);
     state.header.loginBranch = padLeadingZeros(val.branchCode, 4);
     state.header.loginBranchDate = val.branchDate;
     state.header.loginUserId = val.userId;
-    state.header.subBranchCode = val.subBranchCode;
-    state.header.loginUserIp = val.ipAddress;
   },
   saveRoute(state, val) { state.route = val; },
   saveIpAddress(state, val) { state.header.loginUserIp = val; },

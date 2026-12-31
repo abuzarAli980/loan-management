@@ -4,7 +4,7 @@
       <main class="work-area">
   <Form as="el-form" @submit="onSubmit">
     <el-row>
-      <h2>Transaction List</h2>
+      <h2>Pending Loan List</h2>
       </el-row>
     <el-row>
       <el-col :md="24" :lg="24" class="transaction-list-table">

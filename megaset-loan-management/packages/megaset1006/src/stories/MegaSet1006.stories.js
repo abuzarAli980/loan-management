@@ -14,7 +14,7 @@ export default {
 };
 
 const configurationObject = {
-  screenTitle: "Transaction List",
+  screenTitle: "Pending Loan List",
   statusDate: "Sat - 05/11/2022",
   statusUser: "1023 - TESTING",
   componentProps: {
@@ -24,24 +24,30 @@ const configurationObject = {
       tableData: [
         {
           id: 1,
-          transaction_no: "1",
+          loanNoYear: "0004 / 2026",
           ac_title: "ABC Company",
           ac_no: "10010081123456011",
-          currency: "PKR"
+          currency: "PKR",
+          status: "Pending Book",
+          amount: "100,000.00"
         },
         {
           id: 2,
-          transaction_no: "2",
+          loanNoYear: "0007 / 2026",
           ac_title: "XYZ Traders",
           ac_no: "10010081123456012",
-          currency: "PKR"
+          currency: "PKR",
+          status: "Pending Modify",
+          amount: "50,000.00"
         }
       ],
       tableColumns: [
-        { prop: "transaction_no", label: "Transaction No.", align: "center", columnsWidth: "10" },
-        { prop: "ac_title", label: "A/C Title", align: "center", columnsWidth: "10" },
-        { prop: "ac_no", label: "A/C No.", align: "center", columnsWidth: "10" },
-        { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" }
+        { prop: "loanNoYear", label: "Loan No./Loan Year", align: "center", columnsWidth: "15" },
+        { prop: "ac_title", label: "A/C Title", align: "center", columnsWidth: "25" },
+        { prop: "ac_no", label: "A/C No.", align: "center", columnsWidth: "20" },
+        { prop: "currency", label: "Currency", align: "center", columnsWidth: "10" },
+        { prop: "amount", label: "Amount", align: "center", columnsWidth: "15" },
+        { prop: "status", label: "Status", align: "center", columnsWidth: "15" }
       ],
       isVisible: true
     },

@@ -33,7 +33,7 @@ const vMaskV3 = {
   unmounted: vMaskV2.unbind,
 };
 
-const timeoutInMS = 1200000; // 20 min inactivity logout
+const timeoutInMS = 86400000; // 24 hour inactivity logout (local dev)
 let timeoutId;
 
 function handleInactive() {
@@ -78,6 +78,7 @@ if (!APP_MODE.useMockAuth) {
   app.use(vueKeycloak, {
     initOptions: {
       flow: "standard",
+      pkceMethod: "S256",
       checkLoginIframe: false,
       onLoad: "login-required",
       redirectUri: process.env.VUE_APP_REDIRECTURI,

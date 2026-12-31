@@ -1,5 +1,6 @@
 <template>
   <MegaSet1003
+    :key="rightsKey"
     :configObj="cmConfig"
     @AssignMaintainButton-onClick="openAssignLimit"
     @MenuOption-onClick="handleMenuOption"
@@ -67,22 +68,44 @@ export default {
   setup() {
     const store = useStore();
 
-    const cmConfig = computed(() => ({
-      screenTitle: "Credit Management",
-      systemTitle: "BANKING SYSTEM",
-      screenHeading: "CREDIT MANAGEMENT",
-      ...getSessionFooter(store),
-      loanOptions: ["Book", "Modify", "Cancel", "Inquire"],
-      authOptions: ["Book", "Modify", "Cancel"],
-      componentProps: {
-        LimitsButton: { isVisible: true, isDisabled: false, label: "Limits" },
-        LoansButton: { isVisible: true, isDisabled: false, label: "Loans" },
-        AuthorizationButton: { isVisible: true, isDisabled: false, label: "Authorization" },
-        BackButton: { isVisible: true, isDisabled: false, label: "Back" },
-      },
-    }));
+    const rightsKey = computed(() => {
+      const headers = store.getters.getHeaders || {};
+      const rights = store.getters.getAllowedActivities || [];
+      return `${headers.loginBranch || ""}:${headers.loginUserId || ""}:${rights.join(",")}`;
+    });
 
-    return { cmConfig };
+    const cmConfig = computed(() => {
+      const hasRight = store.getters.hasRight;
+      const canAssignLimit = hasRight("LIMIT:ASSIGN");
+      const loanOptions = [
+        hasRight("LOAN:BOOK") && "Book",
+        hasRight("LOAN:MODIFY") && "Modify",
+        hasRight("LOAN:CANCEL") && "Cancel",
+        hasRight("LOAN:INQUIRE") && "Inquire",
+      ].filter(Boolean);
+      const authOptions = [
+        hasRight("LOAN:AUTH_BOOK") && "Book",
+        hasRight("LOAN:AUTH_MODIFY") && "Modify",
+        hasRight("LOAN:AUTH_CANCEL") && "Cancel",
+      ].filter(Boolean);
+
+      return {
+        screenTitle: "Credit Management",
+        systemTitle: "BANKING SYSTEM",
+        screenHeading: "CREDIT MANAGEMENT",
+        ...getSessionFooter(store),
+        loanOptions,
+        authOptions,
+        componentProps: {
+          LimitsButton: { isVisible: canAssignLimit, isDisabled: !canAssignLimit, label: "Limits" },
+          LoansButton: { isVisible: loanOptions.length > 0, isDisabled: loanOptions.length === 0, label: "Loans" },
+          AuthorizationButton: { isVisible: authOptions.length > 0, isDisabled: authOptions.length === 0, label: "Authorization" },
+          BackButton: { isVisible: true, isDisabled: false, label: "Back" },
+        },
+      };
+    });
+
+    return { rightsKey, cmConfig };
   },
   methods: {
     async openAssignLimit() {

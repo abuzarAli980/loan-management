@@ -1,0 +1,15 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:20.0.5
+    container_name: ahbs-keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_RELATIVE_PATH: /auth
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./ahbs-realm.json:/opt/keycloak/data/import/ahbs-realm.json:ro
+      - ./themes/bahl-login:/opt/keycloak/themes/bahl-login:ro
+      - ./providers:/opt/keycloak/providers:ro
