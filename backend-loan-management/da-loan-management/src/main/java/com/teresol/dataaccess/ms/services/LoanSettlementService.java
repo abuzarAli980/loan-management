@@ -6,8 +6,12 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
+import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -223,7 +227,7 @@ public class LoanSettlementService {
         insertTransaction(connection, loan, incomeGl, loan.profitAmount(), account.currency(),
                 currentDate, postBy, voucherYear, voucherNo, firstTranNo + 2, "86036", INCOME_CREDIT, true);
         updateLoanStatus(connection, loan, currentDate);
-        insertHistory(connection, loan, getNextHistorySequence(connection, loan));
+        insertHistory(connection, loan, getNextHistorySequence(connection, loan), currentDate);
 
         result.setStatus("PAID");
         result.setVoucherNo(voucherNo);
@@ -306,16 +310,24 @@ public class LoanSettlementService {
 
     private void updateGlBalance(Connection connection, BigDecimal amount, GlAccount gl, String branchCode)
             throws SQLException {
+        if (gl.balance() == null) {
+            throw new SQLException("GL balance is null");
+        }
+        BigDecimal updatedBalance = gl.balance().add(amount);
+        String glHash = balanceHashUtil.computeGlHash(
+                branchCode, gl.iden(), gl.mainHead(), gl.subHead1(), gl.subHead2(),
+                gl.runNumber(), gl.checkDigit(), updatedBalance);
         try (PreparedStatement statement = connection.prepareStatement(LoanSettlementQueries.UPDATE_GL_BALANCE)) {
-            statement.setBigDecimal(1, amount);
-            statement.setString(2, branchCode);
-            statement.setString(3, gl.iden());
-            statement.setString(4, gl.mainHead());
-            statement.setString(5, gl.subHead1());
-            statement.setString(6, gl.subHead2());
-            statement.setString(7, gl.runNumber());
-            statement.setString(8, gl.checkDigit());
-            statement.setString(9, gl.currency());
+            statement.setBigDecimal(1, updatedBalance);
+            statement.setString(2, glHash);
+            statement.setString(3, branchCode);
+            statement.setString(4, gl.iden());
+            statement.setString(5, gl.mainHead());
+            statement.setString(6, gl.subHead1());
+            statement.setString(7, gl.subHead2());
+            statement.setString(8, gl.runNumber());
+            statement.setString(9, gl.checkDigit());
+            statement.setString(10, gl.currency());
             requireOneUpdated(statement.executeUpdate(), "GL balance");
         }
     }
@@ -331,12 +343,15 @@ public class LoanSettlementService {
         }
     }
 
-    private void insertHistory(Connection connection, LoanRecord loan, int sequence) throws SQLException {
+    private void insertHistory(Connection connection, LoanRecord loan, int sequence, LocalDate currentDate)
+            throws SQLException {
+        Timestamp loggedAt = Timestamp.valueOf(LocalDateTime.of(currentDate, LocalTime.now()));
         try (PreparedStatement statement = connection.prepareStatement(LoanSettlementQueries.INSERT_HISTORY)) {
             statement.setInt(1, sequence);
-            statement.setString(2, loan.loanNo());
-            statement.setShort(3, loan.loanYear());
-            statement.setString(4, loan.branchCode());
+            statement.setTimestamp(2, loggedAt);
+            statement.setString(3, loan.loanNo());
+            statement.setShort(4, loan.loanYear());
+            statement.setString(5, loan.branchCode());
             requireOneUpdated(statement.executeUpdate(), "loan history");
         }
     }
@@ -368,8 +383,10 @@ public class LoanSettlementService {
             statement.setString(20, narration);
             statement.setNull(21, Types.VARCHAR);
             statement.setDate(22, Date.valueOf(currentDate));
-            statement.setString(23, postBy);
+            statement.setTime(23, Time.valueOf(LocalTime.now()));
             statement.setString(24, postBy);
+            statement.setString(25, postBy);
+            statement.setDate(26, Date.valueOf(currentDate));
             requireOneUpdated(statement.executeUpdate(), "settlement transaction");
         }
     }

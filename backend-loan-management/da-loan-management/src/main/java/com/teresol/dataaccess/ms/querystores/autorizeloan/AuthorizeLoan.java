@@ -138,10 +138,16 @@ public class AuthorizeLoan {
                "ORDER BY t.tran_no";
     }
 
+    public String authorizeBookLoanGetGlAccountSql() {
+        return "SELECT iden, main_head, sub_head_1, sub_head_2, run_number, check_digit, balance " +
+               "FROM LM1.gl_account " +
+               "WHERE branch_code = ? AND iden = ? FOR UPDATE";
+    }
+
     public String authorizeBookLoanUpdateGlAccountSql() {
         return "UPDATE LM1.gl_account " +
                "SET shadow_debit = shadow_debit - ?, " +
-               "balance = balance - ? " +
+               "balance = ?, hash_balance = ? " +
                "WHERE branch_code = ? AND iden = ? ";
     }
 
@@ -242,13 +248,13 @@ public class AuthorizeLoan {
 
     public String authorizeCancelLoanUpdateGlAccountSql() {
         return "UPDATE LM1.gl_account " +
-            "SET shadow_credit = shadow_credit - ? " +
+            "SET shadow_credit = shadow_credit - ?, shadow_debit = shadow_debit - ? " +
             "WHERE branch_code = ? AND iden = ?";
     }
 
     public String authorizeCancelLoanUpdateAccountSql() {
         return "UPDATE LM1.account " +
-            "SET shadow_debit = shadow_debit - ? " +
+            "SET shadow_debit = shadow_debit - ?, shadow_credit = shadow_credit - ? " +
             "WHERE branch_code = ? AND account_type = ? " +
             "AND customer_no = ? AND run_number = ? " +
             "AND check_digit = ?";
@@ -256,10 +262,10 @@ public class AuthorizeLoan {
 
     public String authorizeCancelLoanUpdateTransactionSql() {
         return "UPDATE LM1.transaction_table " +
-            "SET status = 'AUTHORIZED', " +
+            "SET status = 'CANCELLED', " +
             "auth_by = ?, " +
             "auth_date = ? " +
-            "WHERE narration_2 = ? AND tran_no IN (3,4)";
+            "WHERE narration_2 = ? AND tran_no IN (1,2,3,4) AND status = 'PENDING'";
     }
 
     // Reject Book Loan SQL Queries
@@ -421,7 +427,7 @@ public class AuthorizeLoan {
     public String rejectCancelLoanUpdateLoanSql() {
         return "UPDATE LM1.cm_loan " +
             "SET loan_status = 'NEW', loan_option = 'BOOK', auth_status = 'PENDING', " +
-            "auth_by = ?, auth_at = ? " +
+            "auth_by = NULL, auth_at = NULL " +
             "WHERE loan_no = ? AND loan_year = ?";
     }
 
@@ -444,7 +450,7 @@ public class AuthorizeLoan {
             "SET status = 'CANCELLED', " +
             "auth_by = ?, " +
             "auth_date = ? " +
-            "WHERE narration_2 = ? AND tran_no IN (3,4)";
+            "WHERE narration_2 = ? AND tran_no IN (3,4) AND status = 'PENDING'";
     }
 
     public String rejectCancelLoanUpdateCreditLimitSql() {

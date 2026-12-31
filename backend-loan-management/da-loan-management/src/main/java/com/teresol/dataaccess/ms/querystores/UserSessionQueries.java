@@ -24,11 +24,19 @@ public final class UserSessionQueries {
             "ORDER BY module, action " +
             "WITH UR";
 
-    // Atomic sign-on update (active users only)
+    // Look up branch business date (system_date.t_date) for stamping last_login_date
+    public static final String FIND_BUSINESS_DATE_BY_KEYCLOAK_SUB =
+            "SELECT s.t_date " +
+            "FROM LM1.app_user u " +
+            "LEFT JOIN LM1.system_date s ON s.branch_code = u.branch_code " +
+            "WHERE u.keycloak_sub_id = ? " +
+            "WITH UR";
+
+    // Atomic sign-on update (active users only; uses branch business date + current time)
     public static final String UPDATE_SIGN_ON =
             "UPDATE LM1.app_user " +
             "SET sign_on_status = 'LOGGED_IN', " +
-            "    last_login_date = CURRENT TIMESTAMP " +
+            "    last_login_date = ? " +
             "WHERE keycloak_sub_id = ? AND status = 'ACTIVE'";
 
     // Atomic sign-off update (intentionally allows inactive users to sign off cleanly)

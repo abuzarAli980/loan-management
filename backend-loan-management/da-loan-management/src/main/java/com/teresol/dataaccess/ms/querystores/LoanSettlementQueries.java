@@ -48,7 +48,7 @@ public final class LoanSettlementQueries {
 
     public static final String UPDATE_GL_BALANCE = """
             UPDATE LM1.gl_account
-            SET balance = balance + ?
+            SET balance = ?, hash_balance = ?
             WHERE branch_code = ?
               AND iden = ?
               AND main_head = ?
@@ -96,7 +96,7 @@ public final class LoanSettlementQueries {
             )
             SELECT loan_no, loan_year, ?, no_of_days, document_ref_no, remarks,
                    loan_option, 'PAID', auth_status, created_by, created_at,
-                   auth_by, auth_at, CURRENT TIMESTAMP
+                   auth_by, auth_at, ?
             FROM LM1.cm_loan
             WHERE loan_no = ?
               AND loan_year = ?
@@ -112,7 +112,7 @@ public final class LoanSettlementQueries {
                 status, post_date, tran_time, post_by, auth_by, auth_date
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUTHORIZED', ?,
-                    CURRENT TIME, ?, ?, CURRENT TIMESTAMP)
+                    ?, ?, ?, ?)
             """;
 
     public static final String LOCK_TRANSACTION_TABLE =

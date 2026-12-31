@@ -136,7 +136,27 @@ body {
   font-weight: 700;
 }
 
-.sign-in__form :is(input, button):focus-visible {
+.sign-in__error-text {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+
+.sign-in__action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  color: #000;
+  font: 700 0.9375rem Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sign-in__form :is(input, button, a):focus-visible {
   outline: 2px solid #ffe196;
   outline-offset: 2px;
 }

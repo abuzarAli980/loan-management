@@ -402,12 +402,13 @@ const capiClient = {
 
   async parkModification(ctx, loanNo, loanYear, changes = {}) {
     try {
-      const { branchCode, userId } = ctx.session;
+      const { branchCode, userId, branchDate } = ctx.session;
       const no = padLoanNo(loanNo);
       const yr = Number(normalizeLoanYear(loanYear));
       const res = await axios.post(
         `${baseUrl()}/capi/postLoansInfo-LoanModify`,
         {
+          current_date: branchDate,
           loan_no: no,
           loan_year: yr,
           branch_code: branchCode,

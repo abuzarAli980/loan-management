@@ -53,15 +53,15 @@ public class LoanBookQueries {
             "loan_no, loan_year, branch_code, account_type, customer_no, run_number, check_digit, " +
             "limit_no, limit_year, document_ref_no, remarks, deal_amount, no_of_days, grant_date, " +
             "maturity_date, base_rate_id, spread_rate, applicable_rate, profit_amount, " +
-            "receivable_amount, created_by, loan_option, loan_status, auth_status) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " +
+            "receivable_amount, created_by, created_at, loan_option, loan_status, auth_status) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " +
             "'BOOK', 'NEW', 'PENDING')";
 
     public static final String INSERT_LOAN_HISTORY = "INSERT INTO LM1.cm_loan_history (" +
             "loan_no, loan_year, seq_no, no_of_days, document_ref_no, remarks, " +
-            "loan_option, loan_status, auth_status, created_by, created_at) " +
+            "loan_option, loan_status, auth_status, created_by, created_at, logged_at) " +
             "SELECT loan_no, loan_year, 1, no_of_days, document_ref_no, remarks, " +
-            "loan_option, loan_status, auth_status, created_by, created_at " +
+            "loan_option, loan_status, auth_status, created_by, created_at, created_at " +
             "FROM LM1.cm_loan WHERE loan_no = ? AND loan_year = ?";
 
     public static final String UPDATE_LIMIT = "UPDATE LM1.credit_limit " +
@@ -81,14 +81,14 @@ public class LoanBookQueries {
     public static final String INSERT_GL_TRANSACTION = "INSERT INTO LM1.transaction_table (" +
             "voucher_year, voucher_no, tran_no, tran_code, branch_code, " +
             "gl_iden, gl_main_head, gl_sub_head_1, gl_sub_head_2, gl_run_number, gl_check_digit, " +
-            "amount, narration_1, narration_2, narration_3, status, post_date, post_by) " +
+            "amount, narration_1, narration_2, narration_3, status, post_date, tran_time, post_by) " +
             "VALUES (?, ?, 1, '36036', ?, 'A', ?, ?, ?, ?, ?, ?, ?, ?, " +
-            "'Loan disbursement debit', 'PENDING', ?, ?)";
+            "'Loan disbursement debit', 'PENDING', ?, ?, ?)";
 
     public static final String INSERT_CUSTOMER_TRANSACTION = "INSERT INTO LM1.transaction_table (" +
             "voucher_year, voucher_no, tran_no, tran_code, branch_code, " +
             "account_type, customer_no, run_number, check_digit, " +
-            "amount, narration_1, narration_2, narration_3, status, post_date, post_by) " +
+            "amount, narration_1, narration_2, narration_3, status, post_date, tran_time, post_by) " +
             "VALUES (?, ?, 2, '86036', ?, ?, ?, ?, ?, ?, ?, ?, " +
-            "'Loan disbursement credit', 'PENDING', ?, ?)";
+            "'Loan disbursement credit', 'PENDING', ?, ?, ?)";
 }

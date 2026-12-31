@@ -7,7 +7,11 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -206,11 +210,14 @@ public class LoanBookService {
         String voucherNo = String.valueOf(nextVoucher);
 
         // 1. cm_loan
+        LocalTime bookingTime = LocalTime.now();
+        Timestamp createdAt = Timestamp.valueOf(LocalDateTime.of(grantDate, bookingTime));
         execute(connection, LoanBookQueries.INSERT_LOAN,
                 loanNo, year, branch, r.getAccountType(), r.getCustomerNo(), r.getRunNumber(),
                 r.getCheckDigit(), limit.no(), limit.year(), r.getDocumentRefNo(), r.getRemarks(),
                 amount, r.getNoOfDays(), Date.valueOf(grantDate), Date.valueOf(maturityDate),
-                rate.id(), r.getSpreadRate(), applicableRate, profit, receivable, r.getUserId());
+                rate.id(), r.getSpreadRate(), applicableRate, profit, receivable, r.getUserId(),
+                createdAt);
 
         // 2. cm_loan_history
         execute(connection, LoanBookQueries.INSERT_LOAN_HISTORY, loanNo, year);
@@ -235,14 +242,15 @@ public class LoanBookService {
 
         // 6. transaction_table: GL debit (minus), then customer credit (plus)
         String narration2 = loanNo + "/" + year;
+        Time tranTime = Time.valueOf(bookingTime);
         execute(connection, LoanBookQueries.INSERT_GL_TRANSACTION,
                 year, voucherNo, branch, gl.mainHead(), gl.subHead1(), gl.subHead2(), gl.runNumber(),
                 gl.checkDigit(), amount.negate(), r.getDocumentRefNo(), narration2,
-                Date.valueOf(grantDate), r.getUserId());
+                Date.valueOf(grantDate), tranTime, r.getUserId());
         execute(connection, LoanBookQueries.INSERT_CUSTOMER_TRANSACTION,
                 year, voucherNo, branch, r.getAccountType(), r.getCustomerNo(), r.getRunNumber(),
                 r.getCheckDigit(), amount, r.getDocumentRefNo(), narration2,
-                Date.valueOf(grantDate), r.getUserId());
+                Date.valueOf(grantDate), tranTime, r.getUserId());
 
         BookLoanResponseDTO response = new BookLoanResponseDTO();
         response.setMessage("Loan booked, pending authorization");
