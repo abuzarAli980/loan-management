@@ -3,3 +3,9 @@ Scope.jpg
 abuzar/
 *.md
 *.zip
+# Ignore all .env files and variations (e.g., .env.local, .env.dev)
+**/.env
+**/.env.*
+
+# Ignore all application.properties files in any subfolder
+**/application.properties
