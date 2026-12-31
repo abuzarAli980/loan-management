@@ -81,14 +81,24 @@ function findAssetGl(db, branchCode) {
 
 function findCustomerRecord(db, input, branchCode) {
   const cleaned = normalizeAcc(input);
-  return db.customers.find((customer) => {
-    const branchMatch = !branchCode || customer.branchCode === branchCode;
-    return (
-      branchMatch &&
-      (normalizeAcc(customer.accountNo) === cleaned ||
-        customer.customerNo === cleaned)
+  const branchCustomers = db.customers.filter(
+    (customer) => !branchCode || customer.branchCode === branchCode
+  );
+  const exact = branchCustomers.find(
+    (customer) =>
+      normalizeAcc(customer.accountNo) === cleaned ||
+      customer.customerNo === cleaned
+  );
+  if (exact) return exact;
+
+  // Support 6-digit per-customer lookup (preferring PKR account when customer has both PKR & USD)
+  if (/^\d{6}$/.test(cleaned)) {
+    const matches = branchCustomers.filter(
+      (customer) => normalizeAcc(customer.accountNo).slice(4, 10) === cleaned
     );
-  });
+    return matches.find((c) => c.currencyCode === "PKR") || matches[0];
+  }
+  return undefined;
 }
 
 function nextHistorySeq(db, loanNo, loanYear) {

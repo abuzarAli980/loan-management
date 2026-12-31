@@ -250,6 +250,14 @@ function hocSetup(props) {
 
   function setSelectedRow(row) {
     if (!row) return;
+    if (
+      selectedRow &&
+      viewedRow &&
+      row.loanNo === viewedRow.loanNo &&
+      row.loanYear === viewedRow.loanYear
+    ) {
+      return;
+    }
     selectedRow = row;
     viewedRow = null;
 
@@ -379,9 +387,31 @@ function hocSetup(props) {
           const row = requireSelection();
           if (!row) return;
 
-          viewedRow = row;
-          detailConfig.value = buildLoanDetailConfig(footer, row.loanData);
-          await activateView("MegaSet1005");
+          try {
+            const response = await fsm.post("MS1006_VIEW_BTN", {
+              loanNo: row.loanNo,
+              loanYear: row.loanYear,
+            });
+            if (response?.mBoolean || !response?.loanData) {
+              await helper.alert(
+                response?.errorMessage || "Unable to load loan details.",
+                "Message"
+              );
+              resetSelection();
+              await reinitialize();
+              return;
+            }
+
+            viewedRow = row;
+            detailConfig.value = buildLoanDetailConfig(footer, response.loanData);
+            await activateView("MegaSet1005");
+          } catch (error) {
+            await showError(error);
+            if (FsmAjax.isFsmError(error)) {
+              resetSelection();
+              await reinitialize();
+            }
+          }
         },
         "AuthorizeButton-onClick": () => decide(true),
         "RejectButton-onClick": () => decide(false),
@@ -402,13 +432,19 @@ function hocSetup(props) {
       props: { configObj: detailConfig },
       handlers: {
         "BackButton-onClick": async () => {
-          listConfig.value.componentProps.TransactionTableView.currentRow =
-            selectedRow;
-          listConfig.value.componentProps.AuthorizeButton.isDisabled =
-            !selectedRow;
-          listConfig.value.componentProps.RejectButton.isDisabled =
-            !selectedRow;
-          await activateView("MegaSet1006");
+          try {
+            await fsm.post("MS1005_BACK_BTN", {});
+            listConfig.value.componentProps.TransactionTableView.currentRow =
+              selectedRow;
+            const isViewedSelected = Boolean(selectedRow && viewedRow === selectedRow);
+            listConfig.value.componentProps.AuthorizeButton.isDisabled =
+              !isViewedSelected;
+            listConfig.value.componentProps.RejectButton.isDisabled =
+              !isViewedSelected;
+            await activateView("MegaSet1006");
+          } catch (error) {
+            await showError(error);
+          }
         },
       },
     },

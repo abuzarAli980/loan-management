@@ -184,6 +184,13 @@ export function dispatchMockFsm(useCaseId, transition, data = {}) {
 
   // --- AUTHORIZATION (BOOK / MODIFY / CANCEL) ---
   if (useCaseId.startsWith("CRM_AU_")) {
+    if (transition === "MS1006_VIEW_BTN") {
+      const loan = mockLoanStore.findLoan(data.loanNo, data.loanYear, session.branchCode);
+      if (!loan || loan.authStatus !== "PENDING") {
+        return { mBoolean: true, errorMessage: "Record is no longer pending authorization." };
+      }
+      return { loanData: loan };
+    }
     if (transition === "MS1006_AUTHORIZE_BTN") {
       return mockLoanStore.decideAuthorization(data.loanNo, data.loanYear, true, session);
     }

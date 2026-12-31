@@ -123,7 +123,12 @@ export default {
         }
       }
 
-      if (config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES) {
+      const isSessionApi =
+        config.url == process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES ||
+        config.url == process.env.VUE_APP_SERVICES_SIGN_ON ||
+        config.url == process.env.VUE_APP_SERVICES_SIGN_OFF;
+
+      if (!isSessionApi) {
         const buttonsList = document.querySelectorAll("._custom_button");
         if (buttonsList) {
           for (let index = 0; index < buttonsList.length; index++) {
@@ -138,9 +143,12 @@ export default {
     axios.interceptors.response.use(
       async (response) => {
         document.body.classList.remove("loading-indicator");
-        if (
-          response.config.url != process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES
-        ) {
+        const isSessionApi =
+          response.config.url == process.env.VUE_APP_SERVICES_ALLOW_USER_ACTIVITIES ||
+          response.config.url == process.env.VUE_APP_SERVICES_SIGN_ON ||
+          response.config.url == process.env.VUE_APP_SERVICES_SIGN_OFF;
+
+        if (!isSessionApi) {
           const buttonsList = document.querySelectorAll("._custom_button");
           if (buttonsList) {
             for (let index = 0; index < buttonsList.length; index++) {

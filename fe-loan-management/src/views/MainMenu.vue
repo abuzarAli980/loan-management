@@ -108,6 +108,9 @@ export default {
     },
     async handleSignoff() {
       sessionStorage.removeItem(SIGNON_ALERT_KEY);
+      if (!APP_MODE.useMockAuth) {
+        await this.$store.dispatch("signOffSession");
+      }
       await this.$store.dispatch("clearSession");
       if (!APP_MODE.useMockAuth) {
         useKeycloak().keycloak.logout({
