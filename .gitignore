@@ -4,5 +4,5 @@ abuzar/
 *.md
 *.zip
 **/.env
-**/.env.*
+**/.env.development
 **/application.properties
