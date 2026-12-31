@@ -6,6 +6,7 @@ import CompareList from "../../utilities/userActivitiesMapper.js";
 import { APP_MODE } from "../../config/appMode.js";
 
 const SESSION_KEY = "bahl_loan_mock_session_v2";
+const SIGNON_RECORDED_SID_KEY = "bahl_kc_signon_recorded_sid";
 
 function padLeadingZeros(num, size) {
   let s = (num ?? "") + "";
@@ -84,7 +85,7 @@ const actions = {
     if (APP_MODE.useMockAuth) return true;
     if (state.usersAllowedAcivities) return true;
     try {
-      const { isAuthenticated } = useKeycloak();
+      const { isAuthenticated, keycloak } = useKeycloak();
       if (isAuthenticated?.value) {
         const token = await getToken();
         const response = await axios.get(
@@ -93,11 +94,45 @@ const actions = {
         );
         if (response.status !== 200) throw new Error();
         commit("setUsersAllowedAcivities", response.data);
+
+        // Record sign-on once per Keycloak session ID (after reading previous lastSignOnDate)
+        const signOnUrl = process.env.VUE_APP_SERVICES_SIGN_ON;
+        const sid = keycloak?.tokenParsed?.sid || response.data?.userId || "";
+        if (signOnUrl && sid && sessionStorage.getItem(SIGNON_RECORDED_SID_KEY) !== sid) {
+          try {
+            await axios.put(
+              signOnUrl,
+              {},
+              { headers: { Authorization: "Bearer " + token } }
+            );
+            sessionStorage.setItem(SIGNON_RECORDED_SID_KEY, sid);
+          } catch (signOnErr) {
+            console.warn("Sign-on status update skipped:", signOnErr?.message || signOnErr);
+          }
+        }
         return true;
       }
     } catch (error) {
       ElMessageBox.alert(error.message, "Message", options);
     }
+  },
+  async signOffSession() {
+    sessionStorage.removeItem(SIGNON_RECORDED_SID_KEY);
+    if (APP_MODE.useMockAuth) return true;
+    const signOffUrl = process.env.VUE_APP_SERVICES_SIGN_OFF;
+    if (!signOffUrl) return true;
+    try {
+      const token = await getToken();
+      if (!token) return true;
+      await axios.put(
+        signOffUrl,
+        {},
+        { headers: { Authorization: "Bearer " + token } }
+      );
+    } catch (error) {
+      console.warn("Sign-off status update failed (continuing Keycloak logout):", error?.message || error);
+    }
+    return true;
   },
   async killTransition({ rootGetters, commit }) {
     const url = rootGetters.getURL;

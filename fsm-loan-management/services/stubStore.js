@@ -66,13 +66,22 @@ function findAssetGl(branchCode) {
   );
 }
 
-function findCustomer(accountNo, branchCode) {
-  const cleaned = normalizeAcc(accountNo);
-  return db.customers.find(
-    (c) =>
-      c.branchCode === branchCode &&
-      (normalizeAcc(c.accountNo) === cleaned || c.customerNo === cleaned)
+function findCustomer(accountOrCustomerNo, branchCode) {
+  const cleaned = normalizeAcc(accountOrCustomerNo);
+  const branchCustomers = db.customers.filter((c) => c.branchCode === branchCode);
+  const exact = branchCustomers.find(
+    (c) => normalizeAcc(c.accountNo) === cleaned || c.customerNo === cleaned
   );
+  if (exact) return exact;
+
+  // Support 6-digit per-customer lookup (preferring PKR account if customer has both PKR & USD)
+  if (/^\d{6}$/.test(cleaned)) {
+    const matches = branchCustomers.filter(
+      (c) => normalizeAcc(c.accountNo).slice(4, 10) === cleaned
+    );
+    return matches.find((c) => c.currencyCode === "PKR") || matches[0];
+  }
+  return undefined;
 }
 
 function findLoanInBranch(loanNo, loanYear, branchCode) {
@@ -175,6 +184,35 @@ const stubStore = {
       branchDate: getBranchDate(user.branchCode),
       lastSignOnDate: user.lastSignOnDate,
       allActivities: [...user.allActivities],
+    };
+  },
+
+  async signOn(auth) {
+    const username = String(auth?.username || "").toLowerCase();
+    const user = seed.USERS.find((u) => u.userId.toLowerCase() === username);
+    if (!user) throw new BusinessError("User profile not found", 403);
+    if (user.status !== "ACTIVE") throw new BusinessError("User account is inactive", 403);
+    const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+    user.signOnStatus = "LOGGED_IN";
+    user.lastSignOnDate = now;
+    return {
+      userId: user.userId,
+      signOnStatus: "LOGGED_IN",
+      lastSignOnDate: now,
+      message: "Sign-on recorded successfully",
+    };
+  },
+
+  async signOff(auth) {
+    const username = String(auth?.username || "").toLowerCase();
+    const user = seed.USERS.find((u) => u.userId.toLowerCase() === username);
+    if (!user) throw new BusinessError("User profile not found", 403);
+    user.signOnStatus = "LOGGED_OUT";
+    return {
+      userId: user.userId,
+      signOnStatus: "LOGGED_OUT",
+      lastSignOnDate: user.lastSignOnDate,
+      message: "Sign-off recorded successfully",
     };
   },
 
@@ -489,6 +527,7 @@ const stubStore = {
   async getPendingLoans(ctx, actionType) {
     const { branchCode } = ctx.session;
     const init = await this.getInitContext(ctx);
+    const listRowsByKey = {};
     const transactions = db.loans
       .filter(
         (l) =>
@@ -496,8 +535,42 @@ const stubStore = {
           l.authStatus === "PENDING" &&
           l.loanOption === actionType
       )
-      .map(toPendingRow);
-    return { ...init, transactions };
+      .map((loan) => {
+        const row = toPendingRow(loan);
+        listRowsByKey[`${row.loanNo}/${row.loanYear}`] = {
+          branchCode: loan.branchCode,
+          accountNo: loan.accountNo,
+          accountTitle: loan.accountTitle,
+          currency: loan.currency || "PKR",
+          dealAmount: loan.dealAmount,
+          authStatus: loan.authStatus,
+        };
+        return row;
+      });
+    return { ...init, transactions, listRowsByKey };
+  },
+
+  async getAuthLoanDetail(ctx, loanNo, loanYear, actionType) {
+    const { branchCode } = ctx.session;
+    const loan = findLoanInBranch(loanNo, loanYear, branchCode);
+    if (!loan || loan.authStatus !== "PENDING" || loan.loanOption !== actionType) {
+      throw new BusinessError("Record is no longer pending authorization.");
+    }
+    const loanData = enrichLoanWithLimit(loan);
+    return {
+      loanData,
+      viewedLoan: {
+        loanNo: loan.loanNo,
+        loanYear: loan.loanYear,
+        narration2: `${loan.loanNo}/${loan.loanYear}`,
+        branchCode: loan.branchCode,
+        iden: "A",
+        loanAmount: loan.dealAmount,
+        noOfDays: loan.noOfDays,
+        documentRefNo: `${loan.docRef1 || ""}${loan.docRef2 || ""}${loan.docRef3 || ""}`,
+        remarks: loan.remarks || "",
+      },
+    };
   },
 
   async decideAuthorization(ctx, loanNo, loanYear, expectedOption, approved) {
