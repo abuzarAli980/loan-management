@@ -36,7 +36,7 @@ public final class LoanSettlementQueries {
 
     public static final String UPDATE_CUSTOMER_BALANCE = """
             UPDATE LM1.account
-            SET ledger_balance = ledger_balance - ?
+            SET ledger_balance = ?, hash_balance = ?
             WHERE branch_code = ?
               AND account_type = ?
               AND customer_no = ?

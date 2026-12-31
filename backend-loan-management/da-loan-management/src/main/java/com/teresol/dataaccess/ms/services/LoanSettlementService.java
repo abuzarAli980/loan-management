@@ -18,6 +18,7 @@ import com.teresol.dataaccess.ms.dto.loan.LoanSettlementRequestDTO;
 import com.teresol.dataaccess.ms.dto.loan.LoanSettlementResponseDTO;
 import com.teresol.dataaccess.ms.dto.loan.LoanSettlementResultDTO;
 import com.teresol.dataaccess.ms.querystores.LoanSettlementQueries;
+import com.teresol.dataaccess.ms.util.BalanceHashUtil;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -32,6 +33,9 @@ public class LoanSettlementService {
 
     @Inject
     Datasources datasources;
+
+    @Inject
+    BalanceHashUtil balanceHashUtil;
 
     @Inject
     Logger logger;
@@ -209,7 +213,7 @@ public class LoanSettlementService {
         String voucherNo = getNextVoucherNo(connection, voucherYear);
         int firstTranNo = getNextTranNo(connection, loan.loanNo() + "/" + loan.loanYear());
 
-        updateCustomerBalance(connection, loan);
+        updateCustomerBalance(connection, loan, account);
         updateGlBalance(connection, loan.dealAmount(), assetGl, loan.branchCode());
         updateGlBalance(connection, loan.profitAmount(), incomeGl, loan.branchCode());
         insertTransaction(connection, loan, null, loan.receivableAmount().negate(), account.currency(),
@@ -277,16 +281,25 @@ public class LoanSettlementService {
         }
     }
 
-    private void updateCustomerBalance(Connection connection, LoanRecord loan) throws SQLException {
+    private void updateCustomerBalance(Connection connection, LoanRecord loan, CustomerAccount account)
+            throws SQLException {
+        if (account.ledgerBalance() == null) {
+            throw new SQLException("Customer account ledger balance is null");
+        }
+        BigDecimal updatedBalance = account.ledgerBalance().subtract(loan.receivableAmount());
+        String accountHash = balanceHashUtil.computeAccountHash(
+                loan.branchCode(), loan.accountType(), loan.customerNo(), loan.runNumber(),
+                loan.checkDigit(), updatedBalance);
         try (PreparedStatement statement =
                 connection.prepareStatement(LoanSettlementQueries.UPDATE_CUSTOMER_BALANCE)) {
-            statement.setBigDecimal(1, loan.receivableAmount());
-            statement.setString(2, loan.branchCode());
-            statement.setString(3, loan.accountType());
-            statement.setString(4, loan.customerNo());
-            statement.setString(5, loan.runNumber());
-            statement.setString(6, loan.checkDigit());
-            statement.setBigDecimal(7, loan.receivableAmount());
+            statement.setBigDecimal(1, updatedBalance);
+            statement.setString(2, accountHash);
+            statement.setString(3, loan.branchCode());
+            statement.setString(4, loan.accountType());
+            statement.setString(5, loan.customerNo());
+            statement.setString(6, loan.runNumber());
+            statement.setString(7, loan.checkDigit());
+            statement.setBigDecimal(8, loan.receivableAmount());
             requireOneUpdated(statement.executeUpdate(), "customer account balance");
         }
     }

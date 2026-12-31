@@ -145,10 +145,17 @@ public class AuthorizeLoan {
                "WHERE branch_code = ? AND iden = ? ";
     }
 
+    public String authorizeBookLoanGetCustomerAccountBalanceSql() {
+        return "SELECT ledger_balance FROM LM1.account " +
+               "WHERE branch_code = ? AND account_type = ? " +
+               "AND customer_no = ? AND run_number = ? " +
+               "AND check_digit = ? FOR UPDATE";
+    }
+
     public String authorizeBookLoanUpdateCustomerAccountSql() {
         return "UPDATE LM1.account " +
                "SET shadow_credit = shadow_credit - ?, " +
-               "ledger_balance = ledger_balance + ? " +
+               "ledger_balance = ?, hash_balance = ? " +
                "WHERE branch_code = ? " + 
                "AND account_type = ? " +
                "AND customer_no = ? " +
